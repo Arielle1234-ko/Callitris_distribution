@@ -394,7 +394,6 @@ class _CollectionProductsScreenState extends State<CollectionProductsScreen> wit
           context,
           ProductDetailScreen(
             product: product,
-            duration: widget.duration,
           ),
         );
       },

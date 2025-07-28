@@ -26,14 +26,14 @@ class AppTheme {
         ),
         iconTheme: IconThemeData(color: color.textColor),
       ),
-      cardTheme: CardTheme(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.grey.shade200, width: 1),
-        ),
-        color: Colors.white,
-      ),
+      // cardTheme: CardTheme(
+      //   elevation: 0,
+      //   shape: RoundedRectangleBorder(
+      //     borderRadius: BorderRadius.circular(16),
+      //     side: BorderSide(color: Colors.grey.shade200, width: 1),
+      //   ),
+      //   color: Colors.white,
+      // ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: color.primaryColor,
