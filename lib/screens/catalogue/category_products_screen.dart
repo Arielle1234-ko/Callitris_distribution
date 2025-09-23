@@ -56,16 +56,18 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
         );
 
         if (products.isNotEmpty) {
+          print('Produits trouvés, formatage en cours... $products');
           _products =
               products.map((product) {
                 // Traiter l'URL de l'image
                 String imageUrl =
-                    product['photo'] ?? 'assets/images/product_default.jpg';
+                    product['photo_kit'] ?? 'assets/images/product_default.jpg';
                 if (imageUrl.contains('public/img') &&
                     !imageUrl.startsWith('http')) {
                   // Traiter l'URL de l'image
                   String imageUrl =
-                      product['photo'] ?? 'assets/images/product_default.jpg';
+                      product['photo_kit'] ??
+                      'assets/images/product_default.jpg';
                   if (imageUrl.contains('public/img') &&
                       !imageUrl.startsWith('http')) {
                     imageUrl =
@@ -94,6 +96,9 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                       'Aucune description disponible',
                   'categoryId': product['categorie_id'].toString(),
                   'popularity': 80, // Valeur par défaut
+                  'livraison': product['livraison'] ?? 'indisponible',
+                  'delai_livraison': product['delai_livraison'] ?? 'pas de délai',
+                  'garantie': product['garantie'] ?? 'aucune',
                 };
               }).toList();
         } else {
@@ -183,7 +188,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount: 2,
-                                      childAspectRatio: 0.85,
+                                      childAspectRatio: 0.68,
                                       crossAxisSpacing: 16,
                                       mainAxisSpacing: 16,
                                     ),
@@ -335,49 +340,75 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
   }
 
   Widget _buildProductCard(Map<String, dynamic> product) {
-  // Assurons-nous que toutes les valeurs numériques sont du bon type
-  final int price = product['price'] is int ? product['price'] : (product['price'] as double).toInt();
-  final int cashPrice = product['cashPrice'] is int ? product['cashPrice'] : (product['cashPrice'] as double).toInt();
-  final int dailyPrice = product['dailyPrice'] is int ? product['dailyPrice'] : (product['dailyPrice'] as double).toInt();
-  final double rating = product['rating'] is double ? product['rating'] : (product['rating'] as int).toDouble();
-  
-  // Vérifier si l'URL de l'image est une URL complète ou un chemin relatif
-  final String imageUrl = product['imageUrl'];
-  final bool isNetworkImage = imageUrl.startsWith('http://') || imageUrl.startsWith('https://') || 
-                             imageUrl.contains('public/img') || imageUrl.startsWith('/');
-  
-  // Construire l'URL correcte pour les images
-  String finalImageUrl = imageUrl;
-  if (isNetworkImage && !imageUrl.startsWith('http')) {
-    // Si c'est une image réseau mais pas une URL complète
-    finalImageUrl = 'https://app.callitris-distribution.com/app/${imageUrl.replaceAll('../../', '')}';
-  }
-  
-  return GestureDetector(
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ProductDetailScreen(
-            product: {
-              ...product,
-              'price': price,
-              'cashPrice': cashPrice,
-              'dailyPrice': dailyPrice,
-              'rating': rating,
-              'imageUrl': finalImageUrl, // Utiliser l'URL corrigée
-            },
+    // Assurons-nous que toutes les valeurs numériques sont du bon type
+    final int price =
+        product['price'] is int
+            ? product['price']
+            : (product['price'] as double).toInt();
+    final int cashPrice =
+        product['cashPrice'] is int
+            ? product['cashPrice']
+            : (product['cashPrice'] as double).toInt();
+    final int dailyPrice =
+        product['dailyPrice'] is int
+            ? product['dailyPrice']
+            : (product['dailyPrice'] as double).toInt();
+    final double rating =
+        product['rating'] is double
+            ? product['rating']
+            : (product['rating'] as int).toDouble();
+
+    // Vérifier si l'URL de l'image est une URL complète ou un chemin relatif
+    String imageUrl = product['imageUrl'];
+    print('URL de l\'image avant traitement: $imageUrl');
+    final bool isNetworkImage =
+        imageUrl.startsWith('http://') ||
+        imageUrl.startsWith('https://') ||
+        imageUrl.contains('public/img') ||
+        imageUrl.startsWith('/');
+
+    // Construire l'URL correcte pour les images
+    String finalImageUrl = imageUrl;
+    if (isNetworkImage && !imageUrl.startsWith('http')) {
+      // Si c'est une image réseau mais pas une URL complète
+
+      imageUrl = imageUrl.replaceAll('../../', '');
+
+      // Supprime un "/public" en trop s'il y en a deux à la suite
+      if (imageUrl.contains('/public/public')) {
+        imageUrl = imageUrl.replaceFirst('/public', '');
+      }
+
+      finalImageUrl = 'https://app.callitris-distribution.com/app/$imageUrl';
+    }
+    print('URL de l\'image: $finalImageUrl');
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder:
+                (context) => ProductDetailScreen(
+                  product: {
+                    ...product,
+                    'price': price,
+                    'cashPrice': cashPrice,
+                    'dailyPrice': dailyPrice,
+                    'rating': rating,
+                    'imageUrl': finalImageUrl, // Utiliser l'URL corrigée
+                  },
+                ),
           ),
-        ),
-      );
-    },
+        );
+      },
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -398,14 +429,11 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                           ? Image.network(
                             finalImageUrl,
                             width: double.infinity,
-                            height: 120,
+                            height: 110,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
-                              print(
-                                'Erreur de chargement d\'image: $finalImageUrl - $error',
-                              );
                               return Container(
-                                height: 120,
+                                height: 110,
                                 color: Colors.grey[200],
                                 child: Center(
                                   child: Icon(
@@ -419,11 +447,11 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                           : Image.asset(
                             imageUrl,
                             width: double.infinity,
-                            height: 120,
+                            height: 110,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Container(
-                                height: 120,
+                                height: 110,
                                 color: Colors.grey[200],
                                 child: Center(
                                   child: Icon(
@@ -461,84 +489,41 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
               ],
             ),
 
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product['name'],
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      product['name'],
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  // Row(
-                  //   children: [
-                  //     Icon(Icons.star, size: 14, color: Colors.amber[700]),
-                  //     const SizedBox(width: 4),
-                  //     Text(
-                  //       rating.toString(),
-                  //       style: TextStyle(
-                  //         fontSize: 12,
-                  //         color: AppTheme.color.brunGris,
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
-                  // const SizedBox(height: 8),
-                  // Prix normal
-                  Text(
-                    '${_formatPrice(price)} FCFA',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.color.primaryColor,
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_formatPrice(price)} FCFA',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.color.primaryColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  // Prix cash avec réduction
-                  // Row(
-                  //   children: [
-                  //     Icon(
-                  //       Icons.payments_outlined,
-                  //       size: 12,
-                  //       color: AppTheme.color.greenColor,
-                  //     ),
-                  //     const SizedBox(width: 4),
-                  //     Text(
-                  //       'Cash: ${_formatPrice(cashPrice)} FCFA',
-                  //       style: TextStyle(
-                  //         fontSize: 12,
-                  //         color: AppTheme.color.greenColor,
-                  //         fontWeight: FontWeight.w500,
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
-                  const SizedBox(height: 2),
-                  // Prix journalier
-                  // Row(
-                  //   children: [
-                  //     Icon(
-                  //       Icons.calendar_today_outlined,
-                  //       size: 12,
-                  //       color: AppTheme.color.brunGris,
-                  //     ),
-                  //     const SizedBox(width: 4),
-                  //     Text(
-                  //       'Jour: ${_formatPrice(dailyPrice)} FCFA',
-                  //       style: TextStyle(
-                  //         fontSize: 12,
-                  //         color: AppTheme.color.brunGris,
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
-                ],
+                    const SizedBox(height: 1),
+                    Text(
+                      '${_formatPrice(dailyPrice)} FCFA/jour',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: AppTheme.color.brunGris,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -579,6 +564,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 12),
+
                   CheckboxListTile(
                     title: const Text('Paiement cash (réduction 15%)'),
                     value: _showCashOnly,

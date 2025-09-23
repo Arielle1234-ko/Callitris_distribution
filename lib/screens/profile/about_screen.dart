@@ -55,80 +55,92 @@ class _AboutScreenState extends State<AboutScreen> {
   void _showLegalDocument(String title) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, nisl vel ultricies lacinia, nisl nisl aliquam nisl, eget aliquam nisl nisl sit amet nisl. Sed euismod, nisl vel ultricies lacinia, nisl nisl aliquam nisl, eget aliquam nisl nisl sit amet nisl.',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: Colors.grey[800],
-                ),
+      barrierDismissible: false,
+      builder:
+          (context) => AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Article 1 : Objet de la cotisation'
+                    'Callitris Distribution vient à travers ce produit vous proposer une collecte de fond en vue de vous permettre d\'anticiper sur vos différentes dépenses relatives aux grands évènements de l\'année, notamment la rentrée scolaire et les fêtes religieuses.\n'
+                    'Il est strictement confidentiel.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Colors.grey[800],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Article 2 : La souscription'
+                    'Sachez de prime abord qu\'aucun remboursement n\'est pas possible lorsque vous vous inscrivez. Nous vous considérons sain de corps et d\'esprit lorsque vous vous engagez à souscrire à nos offres.\n\n'
+                    'Vous êtes inscrit à l\'achat de votre carnet au prix de 500 FCFA. Le commercial vous communiquera les instructions relatives à votre inscription.\n\n'
+                    'En cas de perte de votre carnet de cotisation, vous serez dans l\'obligation d\'en acheter un autre.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Colors.grey[800],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Sed euismod, nisl vel ultricies lacinia, nisl nisl aliquam nisl, eget aliquam nisl nisl sit amet nisl. Sed euismod, nisl vel ultricies lacinia, nisl nisl aliquam nisl, eget aliquam nisl nisl sit amet nisl.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Colors.grey[800],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Sed euismod, nisl vel ultricies lacinia, nisl nisl aliquam nisl, eget aliquam nisl nisl sit amet nisl. Sed euismod, nisl vel ultricies lacinia, nisl nisl aliquam nisl, eget aliquam nisl nisl sit amet nisl.',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: Colors.grey[800],
-                ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                child: const Text('Fermer'),
               ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text('Fermer'),
-          ),
-        ],
-      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('À propos'),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  _buildAppLogo(),
-                  const SizedBox(height: 24),
-                  _buildAppInfo(),
-                  const SizedBox(height: 32),
-                  _buildCompanyInfo(),
-                  const SizedBox(height: 32),
-                  _buildLegalSection(),
-                  const SizedBox(height: 32),
-                  _buildSocialLinks(),
-                  const SizedBox(height: 24),
-                  Text(
-                    '© ${DateTime.now().year} Callitris. Tous droits réservés.',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
+      appBar: AppBar(title: const Text('À propos')),
+      body:
+          _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _buildAppLogo(),
+                    const SizedBox(height: 24),
+                    _buildAppInfo(),
+                    const SizedBox(height: 32),
+                    _buildCompanyInfo(),
+                    const SizedBox(height: 32),
+                    _buildLegalSection(),
+                    const SizedBox(height: 32),
+                    _buildSocialLinks(),
+                    const SizedBox(height: 24),
+                    Text(
+                      '© ${DateTime.now().year} Callitris. Tous droits réservés.',
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                    const SizedBox(height: 16),
+                  ],
+                ),
               ),
-            ),
     );
   }
 
@@ -153,18 +165,12 @@ class _AboutScreenState extends State<AboutScreen> {
         const SizedBox(height: 16),
         const Text(
           'Callitris',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(
           'Version $_appVersion (Build $_buildNumber)',
-          style: TextStyle(
-            color: Colors.grey[600],
-            fontSize: 14,
-          ),
+          style: TextStyle(color: Colors.grey[600], fontSize: 14),
         ),
       ],
     );
@@ -173,9 +179,7 @@ class _AboutScreenState extends State<AboutScreen> {
   Widget _buildAppInfo() {
     return Card(
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -183,18 +187,12 @@ class _AboutScreenState extends State<AboutScreen> {
           children: [
             const Text(
               'À propos de l\'application',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             const Text(
               'Callitris est une application de distribution qui permet aux commerçants de gérer leurs commandes, leurs stocks et leurs clients de manière efficace.',
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.5,
-              ),
+              style: TextStyle(fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 16),
             Row(
@@ -224,9 +222,7 @@ class _AboutScreenState extends State<AboutScreen> {
   Widget _buildCompanyInfo() {
     return Card(
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -234,10 +230,7 @@ class _AboutScreenState extends State<AboutScreen> {
           children: [
             const Text(
               'Notre entreprise',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             _buildInfoRow(
@@ -278,9 +271,7 @@ class _AboutScreenState extends State<AboutScreen> {
   Widget _buildLegalSection() {
     return Card(
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -288,10 +279,7 @@ class _AboutScreenState extends State<AboutScreen> {
           children: [
             const Text(
               'Informations légales',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             _buildLegalItem(
@@ -374,11 +362,7 @@ class _AboutScreenState extends State<AboutScreen> {
                 color: AppTheme.color.primaryColor.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: AppTheme.color.primaryColor,
-                size: 20,
-              ),
+              child: Icon(icon, color: AppTheme.color.primaryColor, size: 20),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -395,37 +379,24 @@ class _AboutScreenState extends State<AboutScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: Colors.grey[600], fontSize: 13),
                   ),
                 ],
               ),
             ),
             if (onTap != null)
-              Icon(
-                Icons.arrow_forward_ios,
-                size: 14,
-                color: Colors.grey[400],
-              ),
+              Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey[400]),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildLegalItem({
-    required String title,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildLegalItem({required String title, required VoidCallback onTap}) {
     return ListTile(
       title: Text(
         title,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-        ),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
       ),
       trailing: const Icon(Icons.arrow_forward_ios, size: 16),
       contentPadding: EdgeInsets.zero,
@@ -446,11 +417,7 @@ class _AboutScreenState extends State<AboutScreen> {
           color: AppTheme.color.primaryColor.withOpacity(0.1),
           shape: BoxShape.circle,
         ),
-        child: Icon(
-          icon,
-          color: AppTheme.color.primaryColor,
-          size: 24,
-        ),
+        child: Icon(icon, color: AppTheme.color.primaryColor, size: 24),
       ),
     );
   }

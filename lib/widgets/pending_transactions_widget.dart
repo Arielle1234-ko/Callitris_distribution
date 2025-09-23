@@ -7,7 +7,7 @@ import 'package:callitris/widgets/transaction_status_widget.dart';
 
 /// Widget pour afficher et gérer les transactions en attente
 class PendingTransactionsWidget extends StatefulWidget {
-  const PendingTransactionsWidget({Key? key}) : super(key: key);
+  const PendingTransactionsWidget({super.key});
 
   @override
   State<PendingTransactionsWidget> createState() => _PendingTransactionsWidgetState();

@@ -8,12 +8,12 @@ class LoadingIndicator extends StatelessWidget {
   final bool withBackground;
 
   const LoadingIndicator({
-    Key? key,
+    super.key,
     this.message,
     this.size = 40.0,
     this.color,
     this.withBackground = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -73,11 +73,11 @@ class ShimmerLoadingCard extends StatelessWidget {
   final BorderRadius? borderRadius;
 
   const ShimmerLoadingCard({
-    Key? key,
+    super.key,
     this.height = 100,
     this.width = double.infinity,
     this.borderRadius,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +103,7 @@ class ShimmerLoadingCard extends StatelessWidget {
 }
 
 class OrderCardSkeleton extends StatelessWidget {
-  const OrderCardSkeleton({Key? key}) : super(key: key);
+  const OrderCardSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -216,7 +216,7 @@ class OrderCardSkeleton extends StatelessWidget {
 }
 
 class ProductCarouselSkeleton extends StatelessWidget {
-  const ProductCarouselSkeleton({Key? key}) : super(key: key);
+  const ProductCarouselSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {

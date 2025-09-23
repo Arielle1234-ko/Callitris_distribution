@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 /// Service principal pour gérer les transactions CinetPay
 class CinetPayService {
   static const String _tag = 'CinetPayService';
-  
+
   /// Initialise un paiement CinetPay
   static Future<Map<String, dynamic>> initializePayment({
     required BuildContext context,
@@ -27,29 +27,24 @@ class CinetPayService {
       if (!CinetPayConfig.isAmountValid(amount)) {
         return {
           'success': false,
-          'message': 'Montant invalide. Minimum: ${CinetPayConfig.minimumAmount / 100} $currency',
+          'message':
+              'Montant invalide. Minimum: ${CinetPayConfig.minimumAmount / 100} $currency',
         };
       }
-      
+
       if (!CinetPayConfig.isCurrencySupported(currency)) {
-        return {
-          'success': false,
-          'message': 'Devise non supportée: $currency',
-        };
+        return {'success': false, 'message': 'Devise non supportée: $currency'};
       }
-      
+
       // Récupérer les données utilisateur
       final userData = await AuthService.getUserData();
       if (userData == null) {
-        return {
-          'success': false,
-          'message': 'Utilisateur non connecté',
-        };
+        return {'success': false, 'message': 'Utilisateur non connecté'};
       }
-      
+
       // Générer un ID de transaction unique
       final transactionId = CinetPayConfig.generateTransactionId();
-      
+
       // Créer l'objet de transaction
       final transaction = CinetPayTransaction(
         id: transactionId,
@@ -63,7 +58,6 @@ class CinetPayService {
         createdAt: DateTime.now(),
         metadata: metadata ?? {},
       );
-      
       // Configurer CinetPay
       final cinetPayConfig = {
         'apikey': CinetPayConfig.apiKey,
@@ -75,7 +69,7 @@ class CinetPayService {
         'customer_name': customerName,
         'customer_surname': customerName,
         'customer_email': customerEmail,
-        'customer_phone_number': customerPhone ?? '',
+        'customer_phone_number': customerPhone,
         'customer_address': '',
         'customer_city': '',
         'customer_country': 'CI',
@@ -84,19 +78,20 @@ class CinetPayService {
         'return_url': CinetPayConfig.returnUrl,
         'notify_url': CinetPayConfig.notifyUrl,
         'cancel_url': CinetPayConfig.cancelUrl,
-        'channels': 'ALL',
+        'channels': 'MOBILE_MONEY',
         'metadata': jsonEncode(metadata ?? {}),
       };
-      
-      print('$_tag: Initialisation du paiement - ID: $transactionId, Montant: $amount $currency');
-      
+
+      print(
+        '$_tag: Initialisation du paiement - ID: $transactionId, Montant: $amount $currency',
+      );
+
       return {
         'success': true,
         'transaction': transaction,
         'config': cinetPayConfig,
         'message': 'Paiement initialisé avec succès',
       };
-      
     } catch (e) {
       print('$_tag: Erreur lors de l\'initialisation du paiement: $e');
       return {
@@ -105,7 +100,7 @@ class CinetPayService {
       };
     }
   }
-  
+
   /// Lance le processus de paiement CinetPay via backend
   static Future<Map<String, dynamic>> processPayment({
     required BuildContext context,
@@ -114,14 +109,13 @@ class CinetPayService {
     required CinetPayTransaction transaction,
   }) async {
     try {
-      print('$_tag: Initialisation du paiement via backend pour ${transaction.id}');
+      print(
+        '$_tag: Initialisation du paiement via backend pour ${transaction.id}',
+      );
 
       // Vérifier le contexte avant l'appel async
       if (!context.mounted) {
-        return {
-          'success': false,
-          'message': 'Contexte non disponible',
-        };
+        return {'success': false, 'message': 'Contexte non disponible'};
       }
 
       // Récupérer les informations utilisateur et commande
@@ -137,26 +131,23 @@ class CinetPayService {
 
       final clientId = userData['id_client']?.toString();
       if (clientId == null) {
-        return {
-          'success': false,
-          'message': 'ID client manquant',
-        };
+        return {'success': false, 'message': 'ID client manquant'};
       }
 
       // Extraire l'ID de commande des métadonnées de la transaction
       final commandeId = transaction.metadata['orderId']?.toString();
-      if (commandeId == null) {
-        return {
-          'success': false,
-          'message': 'ID de commande manquant dans les métadonnées',
-        };
-      }
+      // if (commandeId == null) {
+      //   return {
+      //     'success': false,
+      //     'message': 'ID de commande manquant dans les métadonnées',
+      //   };
+      // }
 
       // Appeler l'API backend pour initialiser le paiement
-      final initResult = await _initializePaymentWithBackend(
+      final initResult = await _WithBackend(
         amount: amount,
         customerPhone: customerPhone,
-        commandeId: commandeId,
+        commandeId: commandeId ?? '',
         clientId: clientId,
         token: token,
       );
@@ -164,7 +155,9 @@ class CinetPayService {
       if (!initResult['success']) {
         return {
           'success': false,
-          'message': initResult['message'] ?? 'Erreur lors de l\'initialisation du paiement',
+          'message':
+              initResult['message'] ??
+              'Erreur lors de l\'initialisation du paiement',
         };
       }
 
@@ -190,13 +183,14 @@ class CinetPayService {
       final result = await Navigator.push<Map<String, dynamic>>(
         context,
         MaterialPageRoute(
-          builder: (context) => CinetPayPage(
-            paymentUrl: paymentUrl,
-            transactionId: transaction.id,
-            onPaymentResult: (result) {
-              // Le résultat sera géré par le Navigator.pop dans CinetPayPage
-            },
-          ),
+          builder:
+              (context) => CinetPayPage(
+                paymentUrl: paymentUrl,
+                transactionId: transaction.id,
+                onPaymentResult: (result) {
+                  // Le résultat sera géré par le Navigator.pop dans CinetPayPage
+                },
+              ),
         ),
       );
 
@@ -208,7 +202,9 @@ class CinetPayService {
           transaction.paymentMethod = result['payment_method'];
           transaction.completedAt = DateTime.now();
 
-          print('$_tag: ✅ Paiement réussi - Transaction ${transaction.id} complétée');
+          print(
+            '$_tag: ✅ Paiement réussi - Transaction ${transaction.id} complétée',
+          );
 
           // Afficher le message de succès avec ScaffoldMessenger
           if (context.mounted) {
@@ -220,7 +216,8 @@ class CinetPayService {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        result['message'] ?? '🎉 Paiement effectué avec succès !',
+                        result['message'] ??
+                            '🎉 Paiement effectué avec succès !',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
@@ -278,7 +275,7 @@ class CinetPayService {
         // L'utilisateur a fermé la page de paiement
         transaction.status = TransactionStatus.cancelled;
 
-        print('$_tag: 🚫 Paiement annulé par l\'utilisateur');
+        print('$_tag: Paiement annulé par l\'utilisateur');
 
         final cancelResult = {
           'success': false,
@@ -314,21 +311,17 @@ class CinetPayService {
 
         return cancelResult;
       }
-
     } catch (e) {
       print('$_tag: Erreur lors du processus de paiement: $e');
       transaction.status = TransactionStatus.failed;
       transaction.failureReason = e.toString();
 
-      return {
-        'success': false,
-        'message': 'Erreur lors du paiement: $e',
-      };
+      return {'success': false, 'message': 'Erreur lors du paiement: $e'};
     }
   }
 
   /// Initialise le paiement via l'API backend
-  static Future<Map<String, dynamic>> _initializePaymentWithBackend({
+  static Future<Map<String, dynamic>> _WithBackend({
     required double amount,
     required String customerPhone,
     required String commandeId,
@@ -336,16 +329,17 @@ class CinetPayService {
     required String token,
   }) async {
     try {
-      print('$_tag: Appel API backend - URL: ${ApiConfig.initCinetPayEndpoint}');
-      print('$_tag: Paramètres - Montant: $amount (type: ${amount.runtimeType}), Téléphone: $customerPhone');
+      print(
+        '$_tag: Appel API backend - URL: ${ApiConfig.initCinetPayEndpoint}',
+      );
+      print(
+        '$_tag: Paramètres - Montant: $amount (type: ${amount.runtimeType}), Téléphone: $customerPhone',
+      );
 
       // Validation côté client avant envoi
       if (amount <= 0) {
         print('$_tag: ERREUR - Montant invalide: $amount');
-        return {
-          'success': false,
-          'message': 'Montant invalide: $amount',
-        };
+        return {'success': false, 'message': 'Montant invalide: $amount'};
       }
 
       // Validation et formatage du numéro de téléphone
@@ -360,10 +354,13 @@ class CinetPayService {
       // Formater le numéro de téléphone pour la Côte d'Ivoire
       String formattedPhone = CinetPayConfig.formatPhoneNumber(customerPhone);
       if (!CinetPayConfig.isValidPhoneNumber(formattedPhone)) {
-        print('$_tag: ERREUR - Numéro de téléphone invalide: $customerPhone -> $formattedPhone');
+        print(
+          '$_tag: ERREUR - Numéro de téléphone invalide: $customerPhone -> $formattedPhone',
+        );
         return {
           'success': false,
-          'message': 'Numéro de téléphone invalide. Format attendu: +225XXXXXXXX',
+          'message':
+              'Numéro de téléphone invalide. Format attendu: +225XXXXXXXX',
         };
       }
 
@@ -371,28 +368,38 @@ class CinetPayService {
       final requestBody = {
         'amount': amount,
         'phone': formattedPhone,
-        'commande_id': commandeId,
-        'cle': token,
+        'commande_id': commandeId == '' ? null : commandeId,
+        'cle': token == '' ? null : token,
         'clientId': clientId,
       };
 
       print('$_tag: Corps de la requête: ${jsonEncode(requestBody)}');
-      print('$_tag: Validation - amount: ${requestBody['amount']} (type: ${requestBody['amount'].runtimeType})');
-      print('$_tag: Validation - phone: ${requestBody['phone']} (formaté depuis: $customerPhone)');
+      print(
+        '$_tag: Validation - amount: ${requestBody['amount']} (type: ${requestBody['amount'].runtimeType})',
+      );
+      print(
+        '$_tag: Validation - phone: ${requestBody['phone']} (formaté depuis: $customerPhone)',
+      );
       print('$_tag: Validation - commande_id: ${requestBody['commande_id']}');
       print('$_tag: Validation - clientId: ${requestBody['clientId']}');
-      print('$_tag: Validation - cle (token): ${token.length > 10 ? token.substring(0, 10) + '...' : token}');
+      print(
+        '$_tag: Validation - cle (token): ${token.length > 10 ? '${token.substring(0, 10)}...' : token}',
+      );
 
-      final response = await http.post(
-        Uri.parse(ApiConfig.initCinetPayEndpoint),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode(requestBody),
-      ).timeout(Duration(seconds: CinetPayConfig.apiTimeout));
+      final response = await http
+          .post(
+            Uri.parse(ApiConfig.initCinetPayEndpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(Duration(seconds: CinetPayConfig.apiTimeout));
 
-      print('$_tag: Réponse backend (${response.statusCode}): ${response.body}');
+      print(
+        '$_tag: Réponse backend (${response.statusCode}): ${response.body}',
+      );
 
       if (response.statusCode == 200) {
         try {
@@ -401,7 +408,9 @@ class CinetPayService {
 
           // Détecter et gérer les JSON concaténés
           if (cleanBody.contains('}{')) {
-            print('$_tag: JSON concaténés détectés, utilisation du dernier: $cleanBody');
+            print(
+              '$_tag: JSON concaténés détectés, utilisation du dernier: $cleanBody',
+            );
             final parts = cleanBody.split('}{');
             cleanBody = '{${parts.last}';
           }
@@ -409,17 +418,23 @@ class CinetPayService {
           final data = jsonDecode(cleanBody);
 
           if (data['success'] == true && data['payment_url'] != null) {
-            print('$_tag: Initialisation réussie - URL: ${data['payment_url']}');
+            print(
+              '$_tag: Initialisation réussie - URL: ${data['payment_url']}',
+            );
             return {
               'success': true,
               'payment_url': data['payment_url'],
               'transaction_id': data['transaction_id'],
             };
           } else {
-            print('$_tag: Échec de l\'initialisation - Message: ${data['message']}');
+            print(
+              '$_tag: Échec de l\'initialisation - Message: ${data['message']}',
+            );
             return {
               'success': false,
-              'message': data['message'] ?? 'Erreur lors de l\'initialisation du paiement',
+              'message':
+                  data['message'] ??
+                  'Erreur lors de l\'initialisation du paiement',
             };
           }
         } catch (jsonError) {
@@ -436,38 +451,38 @@ class CinetPayService {
           'message': 'Erreur serveur: ${response.statusCode}',
         };
       }
-
     } catch (e) {
       print('$_tag: Erreur lors de l\'appel backend: $e');
-      return {
-        'success': false,
-        'message': 'Erreur de connexion: $e',
-      };
+      return {'success': false, 'message': 'Erreur de connexion: $e'};
     }
   }
 
   /// Vérifie le statut d'une transaction
-  static Future<Map<String, dynamic>> checkTransactionStatus(String transactionId) async {
+  static Future<Map<String, dynamic>> checkTransactionStatus(
+    String transactionId,
+  ) async {
     try {
       print('$_tag: Vérification du statut de la transaction: $transactionId');
-      
-      final response = await http.post(
-        Uri.parse('https://api-checkout.cinetpay.com/v2/payment/check'),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'apikey': CinetPayConfig.apiKey,
-          'site_id': CinetPayConfig.siteId,
-          'transaction_id': transactionId,
-        }),
-      ).timeout(Duration(seconds: CinetPayConfig.apiTimeout));
-      
-      print('$_tag: Réponse de vérification (${response.statusCode}): ${response.body}');
-      
+
+      final response = await http
+          .post(
+            Uri.parse('https://api-checkout.cinetpay.com/v2/payment/check'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'apikey': CinetPayConfig.apiKey,
+              'site_id': CinetPayConfig.siteId,
+              'transaction_id': transactionId,
+            }),
+          )
+          .timeout(Duration(seconds: CinetPayConfig.apiTimeout));
+
+      print(
+        '$_tag: Réponse de vérification (${response.statusCode}): ${response.body}',
+      );
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        
+
         if (data['code'] == '00') {
           return {
             'success': true,
@@ -490,13 +505,9 @@ class CinetPayService {
           'message': 'Erreur serveur: ${response.statusCode}',
         };
       }
-      
     } catch (e) {
       print('$_tag: Erreur lors de la vérification: $e');
-      return {
-        'success': false,
-        'message': 'Erreur de connexion: $e',
-      };
+      return {'success': false, 'message': 'Erreur de connexion: $e'};
     }
   }
 }

@@ -1,24 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:callitris/utils/appTheme.dart';
-import 'package:callitris/utils/navigation_service.dart';
 import 'package:intl/intl.dart';
 
 class CotisationDetailScreen extends StatefulWidget {
   final String cotisationId;
-  
-  const CotisationDetailScreen({
-    super.key,
-    required this.cotisationId,
-  });
+
+  const CotisationDetailScreen({super.key, required this.cotisationId});
 
   @override
   State<CotisationDetailScreen> createState() => _CotisationDetailScreenState();
 }
 
-class _CotisationDetailScreenState extends State<CotisationDetailScreen> with SingleTickerProviderStateMixin {
+class _CotisationDetailScreenState extends State<CotisationDetailScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late Map<String, dynamic> _cotisation;
-  
+
   // Liste des transactions de l'utilisateur
   final List<Map<String, dynamic>> _transactions = [
     {
@@ -78,12 +75,12 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       'status': 'Réussi',
     },
   ];
-  
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    
+
     // Initialiser les données de la cotisation en fonction de l'ID
     _cotisation = {
       'id': widget.cotisationId,
@@ -104,7 +101,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       'monnaie': 2500,
     };
   }
-  
+
   @override
   void dispose() {
     _tabController.dispose();
@@ -137,10 +134,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
         ),
         actions: [
           IconButton(
-            icon: Icon(
-              Icons.more_vert,
-              color: AppTheme.color.textColor,
-            ),
+            icon: Icon(Icons.more_vert, color: AppTheme.color.textColor),
             onPressed: () {
               _showOptionsMenu(context);
             },
@@ -158,19 +152,13 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
               unselectedLabelColor: AppTheme.color.brunGris,
               indicatorColor: AppTheme.color.primaryColor,
               indicatorWeight: 3,
-              tabs: const [
-                Tab(text: 'Aperçu'),
-                Tab(text: 'Transactions'),
-              ],
+              tabs: const [Tab(text: 'Aperçu'), Tab(text: 'Transactions')],
             ),
           ),
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: [
-                _buildOverviewTab(),
-                _buildTransactionsTab(),
-              ],
+              children: [_buildOverviewTab(), _buildTransactionsTab()],
             ),
           ),
         ],
@@ -184,7 +172,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
-  
+
   Widget _buildCotisationHeader() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -208,10 +196,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
                 children: [
                   const Text(
                     'Montant total',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                   Text(
                     '${_formatPrice(_cotisation['totalAmount'])} FCFA',
@@ -224,7 +209,10 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(20),
@@ -283,10 +271,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
                     children: [
                       const Text(
                         'Collecté',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                       Text(
                         '${_formatPrice(_cotisation['collectedAmount'])} FCFA',
@@ -303,10 +288,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
                     children: [
                       const Text(
                         'Restant',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                       Text(
                         '${_formatPrice(_cotisation['remainingAmount'])} FCFA',
@@ -326,7 +308,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
-  
+
   Widget _buildOverviewTab() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -347,7 +329,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
-  
+
   Widget _buildInfoCard() {
     return Card(
       elevation: 0,
@@ -386,18 +368,30 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
               ],
             ),
             const SizedBox(height: 16),
-            _buildInfoRow('Montant par versement', '${_formatPrice(_cotisation['amount'])} FCFA'),
+            _buildInfoRow(
+              'Montant par versement',
+              '${_formatPrice(_cotisation['amount'])} FCFA',
+            ),
             _buildInfoRow('Nombre total de jours', '21'),
-            _buildInfoRow('Jours couverts', '${_cotisation['versementsEffectues']}'),
-            _buildInfoRow('Jours restants', '${_cotisation['versementsRestants']}'),
+            _buildInfoRow(
+              'Jours couverts',
+              '${_cotisation['versementsEffectues']}',
+            ),
+            _buildInfoRow(
+              'Jours restants',
+              '${_cotisation['versementsRestants']}',
+            ),
             _buildInfoRow('Date de création', _cotisation['startDate']),
-            _buildInfoRow('Monnaie disponible', '${_formatPrice(_cotisation['monnaie'])} FCFA'),
+            _buildInfoRow(
+              'Monnaie disponible',
+              '${_formatPrice(_cotisation['monnaie'])} FCFA',
+            ),
           ],
         ),
       ),
     );
   }
-  
+
   Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -406,10 +400,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: AppTheme.color.brunGris,
-              fontSize: 14,
-            ),
+            style: TextStyle(color: AppTheme.color.brunGris, fontSize: 14),
           ),
           Text(
             value,
@@ -423,7 +414,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
-  
+
   Widget _buildNextPaymentCard() {
     return Card(
       elevation: 0,
@@ -528,7 +519,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
-  
+
   Widget _buildDescriptionCard() {
     return Card(
       elevation: 0,
@@ -580,10 +571,10 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
-  
+
   Widget _buildRecentTransactionsCard() {
     final recentTransactions = _transactions.take(3).toList();
-    
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -625,7 +616,9 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
                 ),
                 TextButton(
                   onPressed: () {
-                    _tabController.animateTo(1); // Aller à l'onglet Transactions
+                    _tabController.animateTo(
+                      1,
+                    ); // Aller à l'onglet Transactions
                   },
                   child: Text(
                     'Voir tout',
@@ -638,13 +631,15 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
               ],
             ),
             const SizedBox(height: 8),
-            ...recentTransactions.map((transaction) => _buildTransactionItem(transaction)).toList(),
+            ...recentTransactions.map(
+              (transaction) => _buildTransactionItem(transaction),
+            ),
           ],
         ),
       ),
     );
   }
-  
+
   Widget _buildTransactionsTab() {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -655,44 +650,37 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       },
     );
   }
-  
+
   Widget _buildTransactionItem(Map<String, dynamic> transaction) {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
           backgroundColor: AppTheme.color.primaryColor.withOpacity(0.2),
           child: Icon(
-            transaction['type'] == 'Versement' ? Icons.arrow_upward : Icons.arrow_downward,
+            transaction['type'] == 'Versement'
+                ? Icons.arrow_upward
+                : Icons.arrow_downward,
             color: AppTheme.color.primaryColor,
           ),
         ),
         title: Text(
           '${_formatPrice(transaction['amount'])} FCFA',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               transaction['type'],
-              style: TextStyle(
-                color: AppTheme.color.brunGris,
-              ),
+              style: TextStyle(color: AppTheme.color.brunGris),
             ),
             Text(
               'Via ${transaction['method']}',
-              style: TextStyle(
-                color: AppTheme.color.brunGris,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppTheme.color.brunGris, fontSize: 12),
             ),
           ],
         ),
@@ -702,26 +690,25 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
           children: [
             Text(
               transaction['date'],
-              style: TextStyle(
-                color: AppTheme.color.brunGris,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppTheme.color.brunGris, fontSize: 12),
             ),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: transaction['status'] == 'Réussi'
-                    ? AppTheme.color.greenColor.withOpacity(0.2)
-                    : AppTheme.color.redColor.withOpacity(0.2),
+                color:
+                    transaction['status'] == 'Réussi'
+                        ? AppTheme.color.greenColor.withOpacity(0.2)
+                        : AppTheme.color.redColor.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 transaction['status'],
                 style: TextStyle(
-                  color: transaction['status'] == 'Réussi'
-                      ? AppTheme.color.greenColor
-                      : AppTheme.color.redColor,
+                  color:
+                      transaction['status'] == 'Réussi'
+                          ? AppTheme.color.greenColor
+                          : AppTheme.color.redColor,
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),
@@ -732,27 +719,28 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
-  
+
   void _showVersementDialog(BuildContext context, int montantJournalier) {
     final TextEditingController montantController = TextEditingController();
     montantController.text = montantJournalier.toString();
-    
+
     // Variables pour le calcul en temps réel
     int versementsComplets = 1; // Par défaut, 1 jour
     double monnaie = 0;
-    
+
     // Fonction pour calculer les jours et la monnaie
     void calculerVersement(String value) {
       final double montantVerse = double.tryParse(value) ?? 0;
       versementsComplets = (montantVerse / montantJournalier).floor();
       monnaie = montantVerse - (versementsComplets * montantJournalier);
     }
-    
+
     // Calculer les valeurs initiales
     calculerVersement(montantController.text);
-    
+
     showDialog(
       context: context,
+      barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.6),
       builder: (BuildContext context) {
         return StatefulBuilder(
@@ -920,35 +908,44 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
                           child: ElevatedButton(
                             onPressed: () {
                               Navigator.of(context).pop();
-                              
+
                               // Simuler l'ajout d'une transaction
                               final now = DateTime.now();
                               final dateFormat = DateFormat('dd/MM/yyyy');
-                              
+
                               setState(() {
                                 _transactions.insert(0, {
                                   'id': (_transactions.length + 1).toString(),
                                   'type': 'Versement',
-                                  'amount': int.tryParse(montantController.text) ?? 0,
+                                  'amount':
+                                      int.tryParse(montantController.text) ?? 0,
                                   'date': dateFormat.format(now),
                                   'method': 'Mobile Money',
                                   'status': 'Réussi',
                                 });
-                                
+
                                 // Mettre à jour les données de la cotisation
-                                _cotisation['versementsEffectues'] += versementsComplets;
-                                _cotisation['versementsRestants'] -= versementsComplets;
-                                _cotisation['collectedAmount'] += versementsComplets * montantJournalier;
-                                _cotisation['remainingAmount'] -= versementsComplets * montantJournalier;
+                                _cotisation['versementsEffectues'] +=
+                                    versementsComplets;
+                                _cotisation['versementsRestants'] -=
+                                    versementsComplets;
+                                _cotisation['collectedAmount'] +=
+                                    versementsComplets * montantJournalier;
+                                _cotisation['remainingAmount'] -=
+                                    versementsComplets * montantJournalier;
                                 _cotisation['monnaie'] += monnaie;
-                                _cotisation['progress'] = _cotisation['versementsEffectues'] / 
-                                    (_cotisation['versementsEffectues'] + _cotisation['versementsRestants']);
+                                _cotisation['progress'] =
+                                    _cotisation['versementsEffectues'] /
+                                    (_cotisation['versementsEffectues'] +
+                                        _cotisation['versementsRestants']);
                               });
-                              
+
                               // Afficher un message de confirmation
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: const Text('Versement effectué avec succès'),
+                                  content: const Text(
+                                    'Versement effectué avec succès',
+                                  ),
                                   backgroundColor: AppTheme.color.greenColor,
                                 ),
                               );
@@ -964,9 +961,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
                             ),
                             child: const Text(
                               'Verser',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                           ),
                         ),
@@ -981,21 +976,22 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       },
     );
   }
-  
+
   String _formatPrice(int price) {
     // Formater le prix avec des séparateurs de milliers
     final String priceString = price.toString();
     final StringBuffer result = StringBuffer();
-    
+
     for (int i = 0; i < priceString.length; i++) {
       if (i > 0 && (priceString.length - i) % 3 == 0) {
         result.write(' ');
       }
       result.write(priceString[i]);
     }
-    
+
     return result.toString();
   }
+
   Widget _buildCalendarCard() {
     return Card(
       elevation: 0,
@@ -1045,17 +1041,24 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
               ),
               itemCount: 21, // Nombre total de versements
               itemBuilder: (context, index) {
-                final bool isCompleted = index < _cotisation['versementsEffectues'];
+                final bool isCompleted =
+                    index < _cotisation['versementsEffectues'];
                 return Container(
                   decoration: BoxDecoration(
-                    color: isCompleted ? AppTheme.color.primaryColor : Colors.grey[200],
+                    color:
+                        isCompleted
+                            ? AppTheme.color.primaryColor
+                            : Colors.grey[200],
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
                     child: Text(
                       '${index + 1}',
                       style: TextStyle(
-                        color: isCompleted ? Colors.white : AppTheme.color.brunGris,
+                        color:
+                            isCompleted
+                                ? Colors.white
+                                : AppTheme.color.brunGris,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -1094,6 +1097,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
       ),
     );
   }
+
   void _showOptionsMenu(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -1162,6 +1166,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
   void _showPauseDialog(BuildContext context) {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(
@@ -1206,6 +1211,7 @@ class _CotisationDetailScreenState extends State<CotisationDetailScreen> with Si
   void _showDeleteDialog(BuildContext context) {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(

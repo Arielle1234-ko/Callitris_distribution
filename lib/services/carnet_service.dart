@@ -3,15 +3,13 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 
 class CarnetService {
-  // Récupérer les catégories de carnets
-   // Récupérer les catégories de carnets
   static Future<Map<String, dynamic>> getCarnetCategories() async {
     try {
       final response = await http.get(
         Uri.parse(ApiConfig.getCarnetCategoriesEndpoint),
       ).timeout(const Duration(seconds: 15));
       
-      print('Réponse API carnets: ${response.body}'); // Ajout de log pour déboguer
+      print('Réponse API carnets: ${response.body}');
       
       if (response.statusCode == 200) {
         final jsonResponse = jsonDecode(response.body);
@@ -26,7 +24,7 @@ class CarnetService {
         };
       }
     } catch (e) {
-      print('Exception dans getCarnetCategories: $e'); // Ajout de log pour déboguer
+      print('Exception dans getCarnetCategories: $e');
       return {
         'success': false,
         'message': 'Erreur de connexion: $e',
@@ -34,15 +32,13 @@ class CarnetService {
     }
   }
   
-  // Récupérer les détails d'un carnet spécifique
-    // Récupérer les éléments d'un carnet spécifique
   static Future<Map<String, dynamic>> getCarnetElements(String carnetId) async {
     try {
       final response = await http.get(
         Uri.parse('${ApiConfig.baseUrl}/kit/getKitCarnet.php?livret_id=$carnetId'),
       ).timeout(const Duration(seconds: 15));
       
-      print('Réponse API éléments carnet: ${response.body}'); // Log pour déboguer
+      print('Réponse API éléments carnet: ${response.body}');
       
       if (response.statusCode == 200) {
         final jsonResponse = jsonDecode(response.body);

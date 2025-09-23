@@ -1,4 +1,4 @@
-package com.example.callitris
+package com.callitris.pay
 
 import io.flutter.embedding.android.FlutterActivity
 

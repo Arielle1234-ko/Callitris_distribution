@@ -45,5 +45,34 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+
+	<!-- Configuration des URL Schemes pour les deep links -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<!-- Deep Links pour les retours de paiement Wave -->
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>callitris.payment</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>callitris</string>
+			</array>
+		</dict>
+		<!-- Deep Links pour les callbacks HTTPS depuis votre backend -->
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>callitris.callback</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>https</string>
+			</array>
+		</dict>
+	</array>
+
+	<!-- Associated Domains pour les Universal Links -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:dev-mani.io</string>
+	</array>
 </dict>
 </plist>

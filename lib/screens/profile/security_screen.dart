@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:callitris/utils/appTheme.dart';
-import 'package:callitris/services/auth_service.dart';
 
 class SecurityScreen extends StatefulWidget {
   const SecurityScreen({super.key});

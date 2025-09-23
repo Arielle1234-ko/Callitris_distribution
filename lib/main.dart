@@ -2,11 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:callitris/screens/auth/login_screen.dart';
 import 'package:callitris/screens/home/home_screen.dart';
 import 'package:callitris/services/auth_service.dart';
+import 'package:callitris/services/deep_link_service.dart';
+import 'package:callitris/services/app_state_service.dart';
+import 'package:callitris/services/order_service.dart';
+import 'package:callitris/services/smart_cache_service.dart';
+import 'package:callitris/services/network_service.dart';
+import 'package:callitris/services/app_initialization_service.dart';
+import 'package:callitris/services/optimized_navigation_service.dart';
+import 'package:callitris/screens/payment/payment_return_handler.dart';
+import 'package:callitris/widgets/reactive_app_widget.dart';
 import 'package:callitris/utils/appTheme.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialiser les services réactifs
+  await _initializeServices();
+
   runApp(const MyApp());
+}
+
+/// Initialise tous les services de manière optimisée
+Future<void> _initializeServices() async {
+  try {
+    print('[Main]: Initialisation optimisée des services...');
+
+    // Utiliser le service d'initialisation optimisé
+    await AppInitializationService.initialize();
+
+    // Précharger les données essentielles en arrière-plan
+    AppInitializationService.preloadEssentialData();
+
+    print('[Main]: Tous les services ont été initialisés avec succès');
+  } catch (e) {
+    print('[Main]: Erreur lors de l\'initialisation des services: $e');
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -17,6 +47,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Callitris',
       debugShowCheckedModeBanner: false,
+      navigatorKey: OptimizedNavigationService.navigatorKey,
       theme: ThemeData(
         primaryColor: AppTheme.color.primaryColor,
         scaffoldBackgroundColor: Colors.white,
@@ -24,9 +55,7 @@ class MyApp extends StatelessWidget {
         appBarTheme: AppBarTheme(
           backgroundColor: Colors.white,
           elevation: 0,
-          iconTheme: IconThemeData(
-            color: AppTheme.color.primaryColor,
-          ),
+          iconTheme: IconThemeData(color: AppTheme.color.primaryColor),
           titleTextStyle: TextStyle(
             color: AppTheme.color.primaryColor,
             fontSize: 18,
@@ -34,116 +63,50 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const SplashScreen(),
+      home: ReactiveAppWidget(
+        child: PaymentReturnHandler(child: const AuthChecker()),
+      ),
     );
   }
 }
 
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+class AuthChecker extends StatefulWidget {
+  const AuthChecker({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  State<AuthChecker> createState() => _AuthCheckerState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
+class _AuthCheckerState extends State<AuthChecker> {
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    );
-    _animation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    );
-    _controller.forward();
-    
-    // Vérifier si l'utilisateur est connecté
+    // Vérifier immédiatement l'état d'authentification
     _checkAuthStatus();
   }
-  
+
   Future<void> _checkAuthStatus() async {
-    // Simuler un délai de chargement
-    await Future.delayed(const Duration(seconds: 3));
-    
-    // Vérifier si l'utilisateur est connecté
+    // Vérifier si l'utilisateur est connecté sans délai
     final bool isLoggedIn = await AuthService.isLoggedIn();
-    
+
     if (mounted) {
+      // Navigation directe sans animation de splash
       Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => 
-              isLoggedIn ? const HomeScreen() : const LoginScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            const begin = 0.0;
-            const end = 1.0;
-            const curve = Curves.easeInOut;
-            
-            var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-            var fadeAnimation = animation.drive(tween);
-            
-            return FadeTransition(
-              opacity: fadeAnimation,
-              child: child,
-            );
-          },
-          transitionDuration: const Duration(milliseconds: 500),
+        MaterialPageRoute(
+          builder:
+              (context) =>
+                  isLoggedIn ? const HomeScreen() : const LoginScreen(),
         ),
       );
     }
   }
-  
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
+    // Écran de chargement minimal pendant la vérification
     return Scaffold(
-      backgroundColor: AppTheme.color.primaryColor,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Logo animé
-            ScaleTransition(
-              scale: _animation,
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 150,
-                height: 150,
-              ),
-            ),
-            const SizedBox(height: 30),
-            // Nom de l'application avec animation de fondu
-            FadeTransition(
-              opacity: _animation,
-              child: const Text(
-                'CALLITRIS',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                ),
-              ),
-            ),
-            const SizedBox(height: 50),
-            // Indicateur de chargement
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              strokeWidth: 3,
-            ),
-          ],
-        ),
-      ),
+      backgroundColor: Colors.white,
+      body: const Center(child: CircularProgressIndicator()),
     );
   }
 }

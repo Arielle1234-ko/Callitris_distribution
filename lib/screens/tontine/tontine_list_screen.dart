@@ -11,10 +11,11 @@ class TontineListScreen extends StatefulWidget {
   State<TontineListScreen> createState() => _TontineListScreenState();
 }
 
-class _TontineListScreenState extends State<TontineListScreen> with SingleTickerProviderStateMixin {
+class _TontineListScreenState extends State<TontineListScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  bool _isLoading = false;
-  
+  final bool _isLoading = false;
+
   // Données fictives des tontines
   final List<Map<String, dynamic>> _myTontines = [
     {
@@ -63,7 +64,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
       'monnaie': 1000,
     },
   ];
-  
+
   final List<Map<String, dynamic>> _availableTontines = [
     {
       'id': '4',
@@ -183,32 +184,25 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
           ),
         ),
       ),
-      body: _isLoading 
-          ? Center(
-              child: CircularProgressIndicator(
-                color: AppTheme.color.primaryColor,
+      body:
+          _isLoading
+              ? Center(
+                child: CircularProgressIndicator(
+                  color: AppTheme.color.primaryColor,
+                ),
+              )
+              : TabBarView(
+                controller: _tabController,
+                children: [_buildMyTontinesTab(), _buildAvailableTontinesTab()],
               ),
-            )
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildMyTontinesTab(),
-                _buildAvailableTontinesTab(),
-              ],
-            ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           routeAnimation(context, const CreateTontineScreen());
         },
         backgroundColor: AppTheme.color.primaryColor,
         elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Icon(
-          Icons.add,
-          size: 28,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: const Icon(Icons.add, size: 28),
       ),
     );
   }
@@ -217,35 +211,35 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
     return _myTontines.isEmpty
         ? _buildEmptyState()
         : Column(
-            children: [
-              _buildTontinesSummary(),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _myTontines.length,
-                  itemBuilder: (context, index) {
-                    final tontine = _myTontines[index];
-                    return _buildTontineCard(
-                      tontine['id'],
-                      tontine['name'],
-                      tontine['amount'],
-                      null,
-                      tontine['frequency'],
-                      tontine['nextPayment'],
-                      tontine['status'],
-                      tontine['progress'],
-                      tontine['versementsEffectues'],
-                      tontine['versementsRestants'],
-                      tontine['montantTotal'],
-                      tontine['montantVerse'],
-                      tontine['montantRestant'],
-                      false,
-                    );
-                  },
-                ),
+          children: [
+            _buildTontinesSummary(),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: _myTontines.length,
+                itemBuilder: (context, index) {
+                  final tontine = _myTontines[index];
+                  return _buildTontineCard(
+                    tontine['id'],
+                    tontine['name'],
+                    tontine['amount'],
+                    null,
+                    tontine['frequency'],
+                    tontine['nextPayment'],
+                    tontine['status'],
+                    tontine['progress'],
+                    tontine['versementsEffectues'],
+                    tontine['versementsRestants'],
+                    tontine['montantTotal'],
+                    tontine['montantVerse'],
+                    tontine['montantRestant'],
+                    false,
+                  );
+                },
               ),
-            ],
-          );
+            ),
+          ],
+        );
   }
 
   Widget _buildTontinesSummary() {
@@ -254,7 +248,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
     for (var tontine in _myTontines) {
       totalAmount += tontine['montantVerse'] as int;
     }
-    
+
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       padding: const EdgeInsets.all(20),
@@ -291,18 +285,17 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.trending_up,
-                      color: Colors.white,
-                      size: 14,
-                    ),
+                    Icon(Icons.trending_up, color: Colors.white, size: 14),
                     const SizedBox(width: 4),
                     Text(
                       '+15%',
@@ -357,11 +350,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
             color: Colors.white.withOpacity(0.2),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(
-            icon,
-            color: Colors.white,
-            size: 16,
-          ),
+          child: Icon(icon, color: Colors.white, size: 16),
         ),
         const SizedBox(width: 10),
         Column(
@@ -392,52 +381,49 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
   Widget _buildAvailableTontinesTab() {
     return _availableTontines.isEmpty
         ? Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.search,
-                  size: 60,
-                  color: AppTheme.color.brunGris.withOpacity(0.5),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.search,
+                size: 60,
+                color: AppTheme.color.brunGris.withOpacity(0.5),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Aucune cotisation disponible',
+                style: TextStyle(
+                  color: AppTheme.color.brunGris,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'Aucune cotisation disponible',
-                  style: TextStyle(
-                    color: AppTheme.color.brunGris,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Revenez plus tard pour découvrir de nouvelles opportunités',
-                  style: TextStyle(
-                    color: AppTheme.color.brunGris,
-                    fontSize: 14,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          )
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Revenez plus tard pour découvrir de nouvelles opportunités',
+                style: TextStyle(color: AppTheme.color.brunGris, fontSize: 14),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        )
         : ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: _availableTontines.length,
-            itemBuilder: (context, index) {
-              final tontine = _availableTontines[index];
-              return _buildAvailableTontineCard(
-                tontine['id'],
-                tontine['name'],
-                tontine['members'],
-                tontine['amount'],
-                tontine['frequency'],
-                tontine['startDate'],
-                tontine['duration'],
-                tontine['description'],
-              );
-            },
-          );
+          padding: const EdgeInsets.all(16),
+          itemCount: _availableTontines.length,
+          itemBuilder: (context, index) {
+            final tontine = _availableTontines[index];
+            return _buildAvailableTontineCard(
+              tontine['id'],
+              tontine['name'],
+              tontine['members'],
+              tontine['amount'],
+              tontine['frequency'],
+              tontine['startDate'],
+              tontine['duration'],
+              tontine['description'],
+            );
+          },
+        );
   }
 
   Widget _buildEmptyState() {
@@ -472,10 +458,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Text(
               'Créez votre première cotisation en cliquant sur le bouton +',
-              style: TextStyle(
-                color: AppTheme.color.brunGris,
-                fontSize: 16,
-              ),
+              style: TextStyle(color: AppTheme.color.brunGris, fontSize: 16),
               textAlign: TextAlign.center,
             ),
           ),
@@ -536,11 +519,11 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
       Icons.currency_exchange,
       Icons.wallet,
     ];
-    
+
     // Utiliser l'ID pour générer un index stable
     final int colorIndex = int.parse(id) % iconColors.length;
     final int iconIndex = int.parse(id) % icons.length;
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -559,10 +542,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: () {
-            routeAnimation(
-              context,
-              CotisationDetailScreen(cotisationId: id,),
-            );
+            routeAnimation(context, CotisationDetailScreen(cotisationId: id));
           },
           borderRadius: BorderRadius.circular(20),
           child: Padding(
@@ -601,7 +581,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Versement ${versementsEffectues}/21 • $frequency',
+                            'Versement $versementsEffectues/21 • $frequency',
                             style: TextStyle(
                               color: AppTheme.color.brunGris,
                               fontSize: 13,
@@ -611,7 +591,10 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.color.greenColor.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
@@ -746,19 +729,24 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: status == 'active'
-                            ? AppTheme.color.greenColor.withOpacity(0.1)
-                            : AppTheme.color.redColor.withOpacity(0.1),
+                        color:
+                            status == 'active'
+                                ? AppTheme.color.greenColor.withOpacity(0.1)
+                                : AppTheme.color.redColor.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         status == 'active' ? 'Active' : 'Inactive',
                         style: TextStyle(
-                          color: status == 'active'
-                              ? AppTheme.color.greenColor
-                              : AppTheme.color.redColor,
+                          color:
+                              status == 'active'
+                                  ? AppTheme.color.greenColor
+                                  : AppTheme.color.redColor,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -774,7 +762,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                         onPressed: () {
                           routeAnimation(
                             context,
-                            CotisationDetailScreen( cotisationId: id,),
+                            CotisationDetailScreen(cotisationId: id),
                           );
                         },
                         icon: Icon(
@@ -844,10 +832,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: AppTheme.color.brunGris,
-            fontSize: 14,
-          ),
+          style: TextStyle(color: AppTheme.color.brunGris, fontSize: 14),
         ),
         const SizedBox(height: 4),
         Row(
@@ -951,7 +936,10 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.color.greenColor.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
@@ -989,10 +977,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                   decoration: BoxDecoration(
                     color: Colors.grey[50],
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Colors.grey[200]!,
-                      width: 1,
-                    ),
+                    border: Border.all(color: Colors.grey[200]!, width: 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1051,13 +1036,19 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                     onPressed: () {
                       _joinTontine(context, id, name);
                     },
-                    icon: Icon(Icons.add_circle, color: AppTheme.color.primaryColor),
+                    icon: Icon(
+                      Icons.add_circle,
+                      color: AppTheme.color.primaryColor,
+                    ),
                     label: Text(
                       'Rejoindre',
                       style: TextStyle(color: AppTheme.color.primaryColor),
                     ),
                     style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
                     ),
                   ),
                 ),
@@ -1072,6 +1063,7 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
   void _showMonnaieDialog(BuildContext context) {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(
@@ -1083,7 +1075,10 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
             children: [
               Row(
                 children: [
-                  Icon(Icons.account_balance_wallet, color: AppTheme.color.orangeColor),
+                  Icon(
+                    Icons.account_balance_wallet,
+                    color: AppTheme.color.orangeColor,
+                  ),
                   const SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1125,26 +1120,31 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
     );
   }
 
-  void _showVersementDialog(BuildContext context, String tontineId, int montantJournalier) {
+  void _showVersementDialog(
+    BuildContext context,
+    String tontineId,
+    int montantJournalier,
+  ) {
     final TextEditingController montantController = TextEditingController();
     montantController.text = montantJournalier.toString();
-    
+
     // Variables pour le calcul en temps réel
     int versementsComplets = 1; // Par défaut, 1 jour
     double monnaie = 0;
-    
+
     // Fonction pour calculer les jours et la monnaie
     void calculerVersement(String value) {
       final double montantVerse = double.tryParse(value) ?? 0;
       versementsComplets = (montantVerse / montantJournalier).floor();
       monnaie = montantVerse - (versementsComplets * montantJournalier);
     }
-    
+
     // Calculer les valeurs initiales
     calculerVersement(montantController.text);
-    
+
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (context, setState) {
@@ -1169,7 +1169,10 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      prefixIcon: Icon(Icons.attach_money, color: AppTheme.color.primaryColor),
+                      prefixIcon: Icon(
+                        Icons.attach_money,
+                        color: AppTheme.color.primaryColor,
+                      ),
                     ),
                     onChanged: (value) {
                       setState(() {
@@ -1245,8 +1248,9 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                 ElevatedButton(
                   onPressed: () {
                     // Logique pour effectuer le versement
-                    final double montantVerse = double.tryParse(montantController.text) ?? 0;
-                    
+                    final double montantVerse =
+                        double.tryParse(montantController.text) ?? 0;
+
                     if (montantVerse <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -1256,11 +1260,11 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                       );
                       return;
                     }
-                    
+
                     // Dans une application réelle, mettre à jour la tontine dans la base de données
-                    
+
                     Navigator.of(context).pop();
-                    
+
                     // Afficher un message de confirmation
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -1277,18 +1281,23 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
                 ),
               ],
             );
-          }
+          },
         );
       },
     );
   }
 
-  void _joinTontine(BuildContext context, String tontineId, String tontineName) {
+  void _joinTontine(
+    BuildContext context,
+    String tontineId,
+    String tontineName,
+  ) {
     // Logique pour rejoindre la tontine
     // Par exemple, vous pouvez naviguer vers une nouvelle page pour confirmer la participation
     // ou vous pouvez simplement afficher un message de confirmation
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(
@@ -1313,11 +1322,13 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
               onPressed: () {
                 // Logique pour rejoindre la tontine
                 Navigator.of(context).pop();
-                
+
                 // Afficher un message de confirmation
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Vous avez rejoint la cotisation "$tontineName"'),
+                    content: Text(
+                      'Vous avez rejoint la cotisation "$tontineName"',
+                    ),
                     backgroundColor: AppTheme.color.greenColor,
                   ),
                 );
@@ -1338,14 +1349,14 @@ class _TontineListScreenState extends State<TontineListScreen> with SingleTicker
     final int priceInt = price is int ? price : price.toInt();
     final String priceString = priceInt.toString();
     final StringBuffer result = StringBuffer();
-    
+
     for (int i = 0; i < priceString.length; i++) {
       if (i > 0 && (priceString.length - i) % 3 == 0) {
         result.write(' ');
       }
       result.write(priceString[i]);
     }
-    
+
     return result.toString();
   }
 }

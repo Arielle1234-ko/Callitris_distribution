@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:callitris/utils/appTheme.dart';
 import 'package:callitris/screens/auth/login_screen.dart';
-import 'package:callitris/utils/navigation_service.dart';
+import 'package:callitris/screens/auth/privacy_policy_screen.dart';
+import 'package:callitris/config/api_config.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 import '../../services/auth_service.dart';
 
@@ -19,34 +22,17 @@ class _RegisterScreenState extends State<RegisterScreen>
   final _nomController = TextEditingController();
   final _prenomController = TextEditingController();
   final _telephoneController = TextEditingController();
-  // final _emailController = TextEditingController();
-  final _villeController = TextEditingController();
-  final _communeController = TextEditingController();
-  // final _passwordController = TextEditingController();
-  // final _confirmPasswordController = TextEditingController();
 
-  // DateTime? _dateNaissance;
   String _sexe = 'Homme';
-  // bool _obscurePassword = true;
-  // bool _obscureConfirmPassword = true;
+  String? _selectedLocalite;
+  List<Map<String, dynamic>> _localites = [];
   bool _isLoading = false;
+  bool _isLoadingLocalites = false;
   bool _acceptTerms = false;
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
-
-  final _pageController = PageController();
-  int _currentPage = 0;
-  final int _totalPages = 2;
-
-  // Variables pour les localités et zones
-  List<Map<String, dynamic>> _localites = [];
-  List<Map<String, dynamic>> _zones = [];
-  String? _selectedLocalId;
-  String? _selectedZoneId;
-  final _domicileController = TextEditingController();
-  final _fonctionController = TextEditingController();
 
   @override
   void initState() {
@@ -67,34 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
 
     _animationController.forward();
-
-    // Charger les localités et zones
-    _loadLocalitesAndZones();
-  }
-
-  Future<void> _loadLocalitesAndZones() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final localites = await AuthService.getLocalites();
-      final zones = await AuthService.getZones();
-
-      print('Localités chargées: ${localites.length}');
-      print('Zones chargées: ${zones.length}');
-
-      setState(() {
-        _localites = localites;
-        _zones = zones;
-        _isLoading = false;
-      });
-    } catch (e) {
-      print('Erreur lors du chargement des localités et zones: $e');
-      setState(() {
-        _isLoading = false;
-      });
-    }
+    _loadLocalites(); // Charger les localités au démarrage
   }
 
   @override
@@ -102,105 +61,181 @@ class _RegisterScreenState extends State<RegisterScreen>
     _nomController.dispose();
     _prenomController.dispose();
     _telephoneController.dispose();
-    // _emailController.dispose();
-    _villeController.dispose();
-    _communeController.dispose();
-    // _passwordController.dispose();
-    // _confirmPasswordController.dispose();
     _animationController.dispose();
-    _pageController.dispose();
     super.dispose();
   }
 
-  // Future<void> _selectDate(BuildContext context) async {
-  //   final DateTime? picked = await showDatePicker(
-  //     context: context,
-  //     initialDate: _dateNaissance ?? DateTime(DateTime.now().year - 18),
-  //     firstDate: DateTime(1900),
-  //     lastDate: DateTime.now(),
-  //     builder: (context, child) {
-  //       return Theme(
-  //         data: Theme.of(context).copyWith(
-  //           colorScheme: ColorScheme.light(
-  //             primary: AppTheme.color.primaryColor,
-  //             onPrimary: Colors.white,
-  //             surface: Colors.white,
-  //             onSurface: Colors.black87,
-  //           ),
-  //           dialogBackgroundColor: Colors.white,
-  //           textButtonTheme: TextButtonThemeData(
-  //             style: TextButton.styleFrom(
-  //               foregroundColor: AppTheme.color.primaryColor,
-  //               textStyle: const TextStyle(
-  //                 fontWeight: FontWeight.w600,
-  //                 fontSize: 14,
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //         child: child!,
-  //       );
-  //     },
-  //   );
-  //   if (picked != null && picked != _dateNaissance) {
-  //     setState(() {
-  //       _dateNaissance = picked;
-  //     });
-  //   }
-  // }
+  /// Charge la liste des localités depuis l'API
+  Future<void> _loadLocalites() async {
+    setState(() {
+      _isLoadingLocalites = true;
+    });
 
-  bool _validateFirstPage() {
-    if (_nomController.text.isEmpty ||
-        _prenomController.text.isEmpty ||
-        _telephoneController.text.isEmpty ) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Veuillez remplir tous les champs obligatoires'),
-          backgroundColor: AppTheme.color.redColor,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/local/get_localites.php'),
+      );
+
+      if (response.statusCode == 200) {
+        print('Réponse brute de l\'API: ${response.body}');
+        final dynamic jsonResponse = json.decode(response.body);
+        print('Réponse décodée: $jsonResponse');
+        print('Type de la réponse: ${jsonResponse.runtimeType}');
+
+        List<dynamic> data;
+
+        // Vérifier si la réponse est directement un tableau ou un objet contenant un tableau
+        if (jsonResponse is List) {
+          data = jsonResponse;
+        } else if (jsonResponse is Map<String, dynamic>) {
+          // Chercher le tableau dans l'objet (clés possibles: 'data', 'localites', 'results', etc.)
+          if (jsonResponse.containsKey('data')) {
+            data = jsonResponse['data'] as List<dynamic>;
+          } else if (jsonResponse.containsKey('localites')) {
+            data = jsonResponse['localites'] as List<dynamic>;
+          } else if (jsonResponse.containsKey('results')) {
+            data = jsonResponse['results'] as List<dynamic>;
+          } else {
+            // Si aucune clé connue, prendre la première valeur qui est une liste
+            final listValue = jsonResponse.values.firstWhere(
+              (value) => value is List,
+              orElse: () => [],
+            );
+            data = listValue as List<dynamic>;
+          }
+        } else {
+          throw Exception(
+            'Format de réponse inattendu: ${jsonResponse.runtimeType}',
+          );
+        }
+
+        print('Données extraites: $data');
+
+        if (data.isEmpty) {
+          throw Exception('Aucune localité trouvée');
+        }
+
+        // Traiter et dédupliquer les localités
+        final processedLocalites = <Map<String, dynamic>>[];
+        final seenNames = <String>{};
+
+        for (final item in data) {
+          // Essayer différentes clés possibles pour l'ID
+          final id =
+              (item['id'] ?? item['id_local'] ?? item['localite_id'] ?? '')
+                  .toString();
+
+          // Essayer différentes clés possibles pour le nom
+          final nom =
+              (item['nom'] ??
+                      item['nom_local'] ??
+                      item['name'] ??
+                      item['localite_nom'] ??
+                      '')
+                  .toString()
+                  .trim();
+
+          print('🔍 Traitement: ID="$id", Nom="$nom" depuis $item');
+
+          // Ignorer les éléments sans nom ou avec nom vide
+          if (nom.isEmpty) {
+            print('⚠️ Localité ignorée (nom vide): $item');
+            continue;
+          }
+
+          // Exclure spécifiquement 'Agence DALOA'
+          if (nom == 'Agence DALOA') {
+            print('⚠️ Localité exclue: $nom');
+            continue;
+          }
+
+          // Éviter les doublons de noms
+          if (seenNames.contains(nom)) {
+            print('⚠️ Localité dupliquée ignorée: $nom');
+            continue;
+          }
+
+          seenNames.add(nom);
+          processedLocalites.add({'id': id, 'nom': nom});
+          print(' Localité ajoutée: ID="$id", Nom="$nom"');
+        }
+
+        print(' Localités après déduplication: $processedLocalites');
+
+        setState(() {
+          _localites = processedLocalites;
+          _isLoadingLocalites = false;
+
+          // Vérifier si la localité sélectionnée existe toujours
+          if (_selectedLocalite != null &&
+              !_localites.any(
+                (localite) => localite['nom'] == _selectedLocalite,
+              )) {
+            print(
+              '⚠️ Localité sélectionnée "$_selectedLocalite" n\'existe plus, réinitialisation',
+            );
+            _selectedLocalite = null;
+          }
+        });
+
+        print(
+          'Localités traitées: $_localites (${_localites.length} éléments)',
+        );
+      } else {
+        throw Exception('Erreur HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      setState(() {
+        _isLoadingLocalites = false;
+      });
+      print('Erreur lors du chargement des localités: $e');
+      print('Stack trace: ${StackTrace.current}');
+
+      // Afficher un message d'erreur à l'utilisateur
+      if (mounted) {
+        String errorMessage = 'Erreur lors du chargement des localités';
+
+        if (e.toString().contains('SocketException')) {
+          errorMessage = 'Problème de connexion réseau';
+        } else if (e.toString().contains('TimeoutException')) {
+          errorMessage = 'Délai d\'attente dépassé';
+        } else if (e.toString().contains('FormatException')) {
+          errorMessage = 'Format de données invalide';
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+            backgroundColor: Colors.red,
+            action: SnackBarAction(
+              label: 'Réessayer',
+              textColor: Colors.white,
+              onPressed: () {
+                _loadLocalites(); // Réessayer le chargement
+              },
+            ),
           ),
-          margin: const EdgeInsets.all(16),
-        ),
-      );
-      return false;
-    }
-    return true;
-  }
-
-  void _nextPage() {
-    if (_currentPage == 0 && !_validateFirstPage()) {
-      return;
-    }
-
-    if (_currentPage < _totalPages - 1) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-      setState(() {
-        _currentPage++;
-      });
+        );
+      }
     }
   }
 
-  void _previousPage() {
-    if (_currentPage > 0) {
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-      setState(() {
-        _currentPage--;
-      });
-    } else {
-      Navigator.of(context).pop();
-    }
-  }
-
-  void _register() async {
+  bool _validateForm() {
     if (_formKey.currentState!.validate()) {
+      if (_selectedLocalite == null || _selectedLocalite!.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Veuillez sélectionner votre localité'),
+            backgroundColor: AppTheme.color.redColor,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+        return false;
+      }
       if (!_acceptTerms) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -208,89 +243,86 @@ class _RegisterScreenState extends State<RegisterScreen>
               'Veuillez accepter les conditions d\'utilisation',
             ),
             backgroundColor: AppTheme.color.redColor,
-          ),
-        );
-        return;
-      }
-
-      if (_selectedLocalId == null || _selectedZoneId == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Veuillez sélectionner une localité et une zone',
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
             ),
-            backgroundColor: AppTheme.color.redColor,
+            margin: const EdgeInsets.all(16),
           ),
         );
-        return;
+        return false;
       }
+      return true;
+    }
+    return false;
+  }
+
+  void _register() async {
+    if (!_validateForm()) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      print('Données d\'inscription:');
+      print('Nom: ${_nomController.text.trim()}');
+      print('Prénom: ${_prenomController.text.trim()}');
+      print('Téléphone: ${_telephoneController.text.trim()}');
+      print('Localité sélectionnée: $_selectedLocalite');
+      print('Sexe: $_sexe');
+
+      // Trouver l'ID de la localité sélectionnée
+      final selectedLocaliteData = _localites.firstWhere(
+        (localite) => localite['nom'] == _selectedLocalite,
+        orElse: () => {'id': '1', 'nom': 'Défaut'},
+      );
+
+      final result = await AuthService.registerClient(
+        nom: _nomController.text.trim(),
+        prenom: _prenomController.text.trim(),
+        telephone: _telephoneController.text.trim(),
+        localId: selectedLocaliteData['id']!,
+        zoneId: '1', // Valeur par défaut pour la zone
+        domicile: _selectedLocalite ?? 'Non spécifié',
+        sexe: _sexe,
+      );
 
       setState(() {
-        _isLoading = true;
+        _isLoading = false;
       });
 
-      try {
-        // String? formattedDate;
-        // if (_dateNaissance != null) {
-        //   formattedDate =
-        //       "${_dateNaissance!.year}-${_dateNaissance!.month.toString().padLeft(2, '0')}-${_dateNaissance!.day.toString().padLeft(2, '0')}";
-        // }
-
-        print('Données d\'inscription:');
-        print('Nom: ${_nomController.text.trim()}');
-        print('Prénom: ${_prenomController.text.trim()}');
-        print('Téléphone: ${_telephoneController.text.trim()}');
-        print('Localité ID: $_selectedLocalId');
-        print('Zone ID: $_selectedZoneId');
-        // print('Date de naissance: $formattedDate');
-
-        final result = await AuthService.registerClient(
-          nom: _nomController.text.trim(),
-          prenom: _prenomController.text.trim(),
-          telephone: _telephoneController.text.trim(),
-          localId: _selectedLocalId!,
-          zoneId: _selectedZoneId!,
-          domicile: _domicileController.text.trim(),
-          sexe: _sexe,
-          fonction: _fonctionController.text.trim(),
-          // email: _emailController.text.trim(),
-          // dateNaissance: formattedDate,
-        );
-
-        setState(() {
-          _isLoading = false;
-        });
-
-        if (result['success'] == true) {
-          if (mounted) {
-            await _showSuccessDialog(result['code_client'] ?? 'N/A');
-          }
-        } else {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  result['message'] ?? 'Erreur lors de l\'inscription',
-                ),
-                backgroundColor: AppTheme.color.redColor,
-                duration: const Duration(seconds: 5),
-              ),
-            );
-          }
+      if (result['success'] == true) {
+        if (mounted) {
+          await _showSuccessDialog(result['code_client'] ?? 'N/A');
         }
-      } catch (e) {
-        setState(() {
-          _isLoading = false;
-        });
+      } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Erreur: ${e.toString()}'),
+              content: Text(
+                result['message'] ?? 'Erreur lors de l\'inscription',
+              ),
               backgroundColor: AppTheme.color.redColor,
               duration: const Duration(seconds: 5),
             ),
           );
         }
+      }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Erreur: ${e.toString()}'),
+            backgroundColor: AppTheme.color.redColor,
+            duration: const Duration(seconds: 5),
+          ),
+        );
       }
     }
   }
@@ -308,7 +340,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             color: AppTheme.color.primaryColor,
             size: 20,
           ),
-          onPressed: _previousPage,
+          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Inscription',
@@ -326,54 +358,56 @@ class _RegisterScreenState extends State<RegisterScreen>
           opacity: _fadeAnimation,
           child: SlideTransition(
             position: _slideAnimation,
-            child: Column(
-              children: [
-                // Indicateur de progression
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
-                  child: Row(
-                    children: List.generate(
-                      _totalPages,
-                      (index) => Expanded(
-                        child: Container(
-                          height: 4,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            color:
-                                index <= _currentPage
-                                    ? AppTheme.color.primaryColor
-                                    : Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Titre et description
+                    Text(
+                      'Créer un compte',
+                      style: TextStyle(
+                        color: AppTheme.color.primaryColor,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
                       ),
                     ),
-                  ),
-                ),
-
-                // Formulaire d'inscription
-                Expanded(
-                  child: Form(
-                    key: _formKey,
-                    child: PageView(
-                      controller: _pageController,
-                      physics: const NeverScrollableScrollPhysics(),
-                      onPageChanged: (index) {
-                        setState(() {
-                          _currentPage = index;
-                        });
-                      },
-                      children: [
-                        _buildPersonalInfoPage(),
-                        _buildLocationAndPasswordPage(),
-                      ],
+                    const SizedBox(height: 8),
+                    Text(
+                      'Remplissez vos informations pour créer votre compte',
+                      style: TextStyle(
+                        color: AppTheme.color.brunGris,
+                        fontSize: 16,
+                        height: 1.4,
+                        letterSpacing: -0.2,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 32),
+
+                    // Champs du formulaire
+                    _buildFormFields(),
+
+                    const SizedBox(height: 24),
+
+                    // Conditions d'utilisation
+                    _buildTermsCheckbox(),
+
+                    const SizedBox(height: 32),
+
+                    // Bouton d'inscription
+                    _buildRegisterButton(),
+
+                    const SizedBox(height: 16),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -381,456 +415,156 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
   }
 
-  Widget _buildPersonalInfoPage() {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Informations personnelles',
-            style: TextStyle(
-              color: AppTheme.color.primaryColor,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Veuillez remplir vos informations personnelles pour créer votre compte',
-            style: TextStyle(
-              color: AppTheme.color.brunGris,
-              fontSize: 15,
-              height: 1.4,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: 32),
+  Widget _buildFormFields() {
+    return Column(
+      children: [
+        // Nom
+        _buildInputField(
+          controller: _nomController,
+          label: 'Nom',
+          icon: Icons.person_outline_rounded,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Veuillez entrer votre nom';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
 
-          // Nom
-          _buildInputField(
-            controller: _nomController,
-            label: 'Nom',
-            icon: Icons.person_outline_rounded,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Veuillez entrer votre nom';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
+        // Prénom
+        _buildInputField(
+          controller: _prenomController,
+          label: 'Prénom',
+          icon: Icons.person_outline_rounded,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Veuillez entrer votre prénom';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
 
-          // Prénom
-          _buildInputField(
-            controller: _prenomController,
-            label: 'Prénom',
-            icon: Icons.person_outline_rounded,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Veuillez entrer votre prénom';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
+        // Téléphone
+        _buildInputField(
+          controller: _telephoneController,
+          label: 'Numéro de téléphone',
+          icon: Icons.phone_outlined,
+          keyboardType: TextInputType.phone,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Veuillez entrer votre numéro de téléphone';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
 
-          // Téléphone
-          _buildInputField(
-            controller: _telephoneController,
-            label: 'Numéro de téléphone',
-            icon: Icons.phone_outlined,
-            keyboardType: TextInputType.phone,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Veuillez entrer votre numéro de téléphone';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
+        // Sexe
+        _buildDropdownField(
+          value: _sexe,
+          label: 'Sexe',
+          icon: Icons.wc_outlined,
+          items: ['Homme', 'Femme'],
+          onChanged: (String? newValue) {
+            if (newValue != null) {
+              setState(() {
+                _sexe = newValue;
+              });
+            }
+          },
+        ),
+        const SizedBox(height: 16),
 
-          // Email (facultatif)
-          // _buildInputField(
-          //   controller: _emailController,
-          //   label: 'Email (facultatif)',
-          //   icon: Icons.email_outlined,
-          //   keyboardType: TextInputType.emailAddress,
-          // ),
-          // const SizedBox(height: 16),
-
-          // Date de naissance
-          // GestureDetector(
-          //   onTap: () => _selectDate(context),
-          //   child: AbsorbPointer(
-          //     child: _buildInputField(
-          //       controller: TextEditingController(
-          //         text:
-          //             _dateNaissance == null
-          //                 ? ''
-          //                 : '${_dateNaissance!.day}/${_dateNaissance!.month}/${_dateNaissance!.year}',
-          //       ),
-          //       label: 'Date de naissance',
-          //       icon: Icons.calendar_today_outlined,
-          //       suffixIcon: Icon(
-          //         Icons.arrow_drop_down,
-          //         color: AppTheme.color.primaryColor,
-          //       ),
-          //       validator: (value) {
-          //         if (_dateNaissance == null) {
-          //           return 'Veuillez sélectionner votre date de naissance';
-          //         }
-          //         return null;
-          //       },
-          //     ),
-          //   ),
-          // ),
-          const SizedBox(height: 16),
-
-          // Sexe
-          _buildDropdownField(
-            value: _sexe,
-            label: 'Sexe',
-            icon: Icons.wc_outlined,
-            items: ['Homme', 'Femme'],
-            onChanged: (String? newValue) {
-              if (newValue != null) {
-                setState(() {
-                  _sexe = newValue;
-                });
-              }
-            },
-          ),
-          const SizedBox(height: 32),
-
-          // Bouton suivant
-          _buildActionButton(
-            label: 'Suivant',
-            onPressed: _nextPage,
-            showArrow: true,
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+        // Ville/Localité
+        _buildLocaliteDropdown(),
+      ],
     );
   }
 
-  Widget _buildLocationAndPasswordPage() {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Localisation et sécurité',
-            style: TextStyle(
-              color: AppTheme.color.primaryColor,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
+  Widget _buildTermsCheckbox() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 24,
+          height: 24,
+          child: Checkbox(
+            value: _acceptTerms,
+            onChanged: (value) {
+              setState(() {
+                _acceptTerms = value ?? false;
+              });
+            },
+            activeColor: AppTheme.color.primaryColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Complétez votre profil et sécurisez votre compte',
-            style: TextStyle(
-              color: AppTheme.color.brunGris,
-              fontSize: 15,
-              height: 1.4,
-              letterSpacing: -0.2,
-            ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: _buildTermsAndPrivacyText()),
+      ],
+    );
+  }
+
+  Widget _buildRegisterButton() {
+    return Container(
+      height: 60,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.color.primaryColor,
+            Color(0xFF0052CC), // Version plus foncée
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.color.primaryColor.withOpacity(0.3),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+            spreadRadius: 0,
           ),
-          const SizedBox(height: 32),
-
-          // Localité
-          _isLoading
-              ? Center(child: CircularProgressIndicator())
-              : DropdownButtonFormField<String>(
-                value: _selectedLocalId,
-                hint: const Text('Sélectionnez une localité'),
-                decoration: InputDecoration(
-                  labelText: 'Localité',
-                  labelStyle: TextStyle(
-                    color: AppTheme.color.brunGris,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 12),
-                    child: Icon(
-                      Icons.location_city_outlined,
-                      color: AppTheme.color.primaryColor,
-                      size: 22,
-                    ),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: Colors.grey.shade200,
-                      width: 1.5,
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: Colors.grey.shade200,
-                      width: 1.5,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: AppTheme.color.primaryColor,
-                      width: 1.5,
-                    ),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                ),
-                items:
-                    _localites.isEmpty
-                        ? [
-                          const DropdownMenuItem<String>(
-                            value: '0',
-                            child: Text('Aucune localité disponible'),
-                          ),
-                        ]
-                        : _localites.map<DropdownMenuItem<String>>((
-                          Map<String, dynamic> localite,
-                        ) {
-                          return DropdownMenuItem<String>(
-                            value: localite['id'],
-                            child: Text(localite['libelle']),
-                          );
-                        }).toList(),
-                onChanged: (String? newValue) {
-                  print('Localité sélectionnée: $newValue');
-                  setState(() {
-                    _selectedLocalId = newValue;
-                  });
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty || value == '0') {
-                    return 'Veuillez sélectionner une localité';
-                  }
-                  return null;
-                },
-              ),
-          const SizedBox(height: 16),
-
-          // Zone
-          _isLoading
-              ? Center(child: CircularProgressIndicator())
-              : DropdownButtonFormField<String>(
-                value: _selectedZoneId,
-                hint: const Text('Sélectionnez une zone'),
-                decoration: InputDecoration(
-                  labelText: 'Zone',
-                  labelStyle: TextStyle(
-                    color: AppTheme.color.brunGris,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 12),
-                    child: Icon(
-                      Icons.map_outlined,
-                      color: AppTheme.color.primaryColor,
-                      size: 22,
-                    ),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: Colors.grey.shade200,
-                      width: 1.5,
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: Colors.grey.shade200,
-                      width: 1.5,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(
-                      color: AppTheme.color.primaryColor,
-                      width: 1.5,
-                    ),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                ),
-                items:
-                    _zones.isEmpty
-                        ? [
-                          const DropdownMenuItem<String>(
-                            value: '0',
-                            child: Text('Aucune zone disponible'),
-                          ),
-                        ]
-                        : _zones.map<DropdownMenuItem<String>>((
-                          Map<String, dynamic> zone,
-                        ) {
-                          return DropdownMenuItem<String>(
-                            value: zone['id'],
-                            child: Text(zone['libelle']),
-                          );
-                        }).toList(),
-                onChanged: (String? newValue) {
-                  print('Zone sélectionnée: $newValue');
-                  setState(() {
-                    _selectedZoneId = newValue;
-                  });
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty || value == '0') {
-                    return 'Veuillez sélectionner une zone';
-                  }
-                  return null;
-                },
-              ),
-          const SizedBox(height: 16),
-
-          // Domicile
-          _buildInputField(
-            controller: _domicileController,
-            label: 'Domicile',
-            icon: Icons.home_outlined,
-          ),
-          const SizedBox(height: 16),
-
-          // Fonction
-          _buildInputField(
-            controller: _fonctionController,
-            label: 'Fonction/Profession',
-            icon: Icons.work_outline,
-          ),
-          const SizedBox(height: 16),
-
-          // Mot de passe
-          // _buildInputField(
-          //   controller: _passwordController,
-          //   label: 'Mot de passe',
-          //   icon: Icons.lock_outline_rounded,
-          //   obscureText: _obscurePassword,
-          //   suffixIcon: IconButton(
-          //     icon: Icon(
-          //       _obscurePassword
-          //           ? Icons.visibility_outlined
-          //           : Icons.visibility_off_outlined,
-          //       color: AppTheme.color.brunGris,
-          //       size: 20,
-          //     ),
-          //     onPressed: () {
-          //       setState(() {
-          //         _obscurePassword = !_obscurePassword;
-          //       });
-          //     },
-          //   ),
-          //   validator: (value) {
-          //     if (value == null || value.isEmpty) {
-          //       return 'Veuillez entrer un mot de passe';
-          //     }
-          //     if (value.length < 6) {
-          //       return 'Le mot de passe doit contenir au moins 6 caractères';
-          //     }
-          //     return null;
-          //   },
-          // ),
-          // const SizedBox(height: 16),
-
-          // // Confirmation du mot de passe
-          // _buildInputField(
-          //   controller: _confirmPasswordController,
-          //   label: 'Confirmer le mot de passe',
-          //   icon: Icons.lock_outline_rounded,
-          //   obscureText: _obscureConfirmPassword,
-          //   suffixIcon: IconButton(
-          //     icon: Icon(
-          //       _obscureConfirmPassword
-          //           ? Icons.visibility_outlined
-          //           : Icons.visibility_off_outlined,
-          //       color: AppTheme.color.brunGris,
-          //       size: 20,
-          //     ),
-          //     onPressed: () {
-          //       setState(() {
-          //         _obscureConfirmPassword = !_obscureConfirmPassword;
-          //       });
-          //     },
-          //   ),
-          //   validator: (value) {
-          //     if (value == null || value.isEmpty) {
-          //       return 'Veuillez confirmer votre mot de passe';
-          //     }
-          //     if (value != _passwordController.text) {
-          //       return 'Les mots de passe ne correspondent pas';
-          //     }
-          //     return null;
-          //   },
-          // ),
-          // const SizedBox(height: 24),
-
-          // Conditions d'utilisation
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: Checkbox(
-                  value: _acceptTerms,
-                  onChanged: (value) {
-                    setState(() {
-                      _acceptTerms = value ?? false;
-                    });
-                  },
-                  activeColor: AppTheme.color.primaryColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _acceptTerms = !_acceptTerms;
-                    });
-                  },
-                  child: Text(
-                    'J\'accepte les conditions d\'utilisation et la politique de confidentialité',
-                    style: TextStyle(
-                      color: AppTheme.color.brunGris,
-                      fontSize: 14,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-
-          // Bouton d'inscription
-          _buildActionButton(
-            label: 'S\'inscrire',
-            onPressed: _register,
-            isLoading: _isLoading,
-          ),
-          const SizedBox(height: 16),
         ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: _isLoading ? null : _register,
+          borderRadius: BorderRadius.circular(16),
+          splashColor: Colors.white.withOpacity(0.1),
+          highlightColor: Colors.white.withOpacity(0.05),
+          child: Ink(
+            child: Center(
+              child:
+                  _isLoading
+                      ? SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                      : Text(
+                        'S\'inscrire',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1014,87 +748,41 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
   }
 
-  Widget _buildActionButton({
-    required String label,
-    required VoidCallback onPressed,
-    bool isLoading = false,
-    bool showArrow = false,
-  }) {
-    return Container(
-      height: 60,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.color.primaryColor,
-            Color(0xFF0052CC), // Version plus foncée
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget _buildTermsAndPrivacyText() {
+    return RichText(
+      text: TextSpan(
+        style: TextStyle(
+          color: AppTheme.color.brunGris,
+          fontSize: 14,
+          height: 1.4,
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.color.primaryColor.withOpacity(0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-            spreadRadius: 0,
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isLoading ? null : onPressed,
-          borderRadius: BorderRadius.circular(16),
-          splashColor: Colors.white.withOpacity(0.1),
-          highlightColor: Colors.white.withOpacity(0.05),
-          child: Ink(
-            child: Center(
-              child:
-                  isLoading
-                      ? SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                      : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            label,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                          if (showArrow) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_forward,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+        children: [
+          const TextSpan(text: 'J\'accepte la '),
+          WidgetSpan(
+            child: GestureDetector(
+              onTap: () {
+                // Naviguer vers les conditions d'utilisation
+                // Pour l'instant, on utilise la même page que la politique de confidentialité
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const PrivacyPolicyScreen(),
+                  ),
+                );
+              },
+              child: Text(
+                'politique de confidentialité',
+                style: TextStyle(
+                  color: AppTheme.color.primaryColor,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppTheme.color.primaryColor,
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1133,7 +821,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Votre compte a été créé avec succès. Votre code client est:',
+                  'Votre compte a été créé avec succès. Veillez vous connecter',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 16,
@@ -1199,6 +887,153 @@ class _RegisterScreenState extends State<RegisterScreen>
           ),
         );
       },
+    );
+  }
+
+  /// Construit le champ de sélection des localités
+  Widget _buildLocaliteDropdown() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+            spreadRadius: 0,
+          ),
+        ],
+      ),
+      child: DropdownButtonFormField<String>(
+        value:
+            _selectedLocalite != null &&
+                    _localites.any(
+                      (localite) => localite['nom'] == _selectedLocalite,
+                    )
+                ? _selectedLocalite
+                : null, // Réinitialiser si la valeur n'existe pas dans la liste
+        onChanged:
+            _isLoadingLocalites
+                ? null
+                : (String? newValue) {
+                  setState(() {
+                    _selectedLocalite = newValue;
+                  });
+                },
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Veuillez sélectionner votre localité';
+          }
+          return null;
+        },
+        icon:
+            _isLoadingLocalites
+                ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppTheme.color.primaryColor,
+                    ),
+                  ),
+                )
+                : Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppTheme.color.primaryColor,
+                  size: 24,
+                ),
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+          color: Color(0xFF2E3A59),
+          letterSpacing: -0.2,
+        ),
+        decoration: InputDecoration(
+          labelText: 'Ville/Localité',
+          labelStyle: TextStyle(
+            color: AppTheme.color.brunGris,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+          ),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 12),
+            child: Icon(
+              Icons.location_city_outlined,
+              color: AppTheme.color.primaryColor,
+              size: 22,
+            ),
+          ),
+          prefixIconConstraints: const BoxConstraints(minWidth: 50),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: Colors.grey.shade200, width: 1.5),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(
+              color: AppTheme.color.primaryColor,
+              width: 1.5,
+            ),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppTheme.color.redColor, width: 1.5),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppTheme.color.redColor, width: 1.5),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 18,
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          errorStyle: TextStyle(
+            color: AppTheme.color.redColor,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        dropdownColor: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        hint: Text(
+          _isLoadingLocalites ? 'Chargement...' : 'Sélectionnez votre localité',
+          style: TextStyle(
+            color: AppTheme.color.brunGris,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        items:
+            _localites
+                .where(
+                  (localite) =>
+                      localite['nom'] != null &&
+                      localite['nom'].toString().trim().isNotEmpty,
+                )
+                .map<DropdownMenuItem<String>>((Map<String, dynamic> localite) {
+                  final nom = localite['nom'].toString().trim();
+                  return DropdownMenuItem<String>(
+                    value: nom,
+                    child: Text(
+                      nom,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF2E3A59),
+                      ),
+                    ),
+                  );
+                })
+                .toList(),
+      ),
     );
   }
 }

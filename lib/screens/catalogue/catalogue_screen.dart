@@ -1,8 +1,15 @@
+import 'dart:convert';
+
+import 'package:callitris/config/api_config.dart';
+import 'package:callitris/screens/promos/promo_screen.dart' as promo;
+import 'package:callitris/screens/catalogue/all_categories_screen.dart';
+import 'package:callitris/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:callitris/utils/appTheme.dart';
 import 'package:callitris/screens/catalogue/category_products_screen.dart';
 import 'package:callitris/services/catalogue_service.dart';
-
+import 'dart:async';
+import 'package:http/http.dart' as http;
 import '../boutique/product_detail_screen.dart';
 
 class CatalogueScreen extends StatefulWidget {
@@ -12,52 +19,232 @@ class CatalogueScreen extends StatefulWidget {
   State<CatalogueScreen> createState() => _CatalogueScreenState();
 }
 
-class _CatalogueScreenState extends State<CatalogueScreen> {
+class _CatalogueScreenState extends State<CatalogueScreen>
+    with TickerProviderStateMixin {
   bool _isLoading = true;
   List<Map<String, dynamic>> _categories = [];
   List<Map<String, dynamic>> _featuredProducts = [];
 
+  // Contrôleurs pour l'auto-scroll
+  late ScrollController _bannerScrollController;
+  late Timer _autoScrollTimer;
+  int _currentBannerIndex = 0;
+  List<Map<String, dynamic>> _promoProducts = [];
+
   @override
   void initState() {
     super.initState();
+    _bannerScrollController = ScrollController();
+    _startAutoScroll();
     _loadData();
+    _loadPromoProducts();
   }
 
-  // Méthode utilitaire pour formater les URL d'images
-    // Méthode utilitaire pour formater les URL d'images
-  /// Formate une URL d'image pour s'assurer qu'elle est complète et valide
-static String formatImageUrl(String imageUrl) {
-  if (imageUrl.isEmpty) {
-    return '';
+  @override
+  void dispose() {
+    _autoScrollTimer.cancel();
+    _bannerScrollController.dispose();
+    super.dispose();
   }
-  
-  // Si c'est déjà une URL complète
-  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-    return imageUrl;
-  } 
-  
-  // Si c'est un chemin relatif
-  else {
-    // Nettoyer le chemin pour éviter les doublons
+
+  void _startAutoScroll() {
+    _autoScrollTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (_bannerScrollController.hasClients) {
+        _currentBannerIndex = (_currentBannerIndex + 1) % 4; // 4 bannières
+
+        final double targetOffset =
+            _currentBannerIndex * 272.0; // 260 (largeur) + 12 (margin)
+
+        _bannerScrollController.animateTo(
+          targetOffset,
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+  // Charger les données publicitaires statiques
+  Future<void> _loadPromoProducts() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final token = await AuthService.getAuthToken();
+      final String cat = "PROMO";
+      if (token == null) {
+        print(' Token manquant pour récupérer les publicités');
+        setState(() {
+          _promoProducts = [];
+          _isLoading = false;
+        });
+        return;
+      }
+
+      print(
+        ' Chargement des publicités depuis: ${ApiConfig.baseUrl}/pubs/getPub.php?pub=$cat',
+      );
+
+      final response = await http
+          .get(
+            Uri.parse("${ApiConfig.baseUrl}/pubs/getPub.php?pub=$cat"),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 15));
+
+      print(' Statut de la réponse: ${response.statusCode}');
+      print(' Corps de la réponse: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseBody = response.body.trim();
+
+        if (responseBody.isEmpty) {
+          print(' Réponse vide de l\'API');
+          setState(() {
+            _promoProducts = [];
+            _isLoading = false;
+          });
+          return;
+        }
+
+        try {
+          // Nettoyer le JSON avant le parsing pour éviter les problèmes d'encodage
+          String cleanedJson = responseBody
+              .replaceAll(r'\u00e9', 'é')
+              .replaceAll(r'\u00e8', 'è')
+              .replaceAll(r'\u00ea', 'ê')
+              .replaceAll(r'\u00e0', 'à')
+              .replaceAll(r'\u00f9', 'ù')
+              .replaceAll(r'\u00e7', 'ç');
+
+          print(' JSON nettoyé: $cleanedJson');
+
+          final List<dynamic> responseData = jsonDecode(cleanedJson);
+          print(' Nombre de publicités reçues: ${responseData.length}');
+
+          if (responseData.isEmpty) {
+            print(' Aucune publicité trouvée dans la réponse');
+            setState(() {
+              _promoProducts = [];
+              _isLoading = false;
+            });
+            return;
+          }
+
+          final List<Map<String, dynamic>> staticAds =
+              responseData
+                  .map((item) {
+                    print(' Traitement de l\'item: $item');
+
+                    // Vérifier que l'item contient les champs nécessaires
+                    if (item == null || !item.containsKey('imageUrl')) {
+                      print(' Item invalide ou sans imageUrl: $item');
+                      return null;
+                    }
+
+                    String rawPath = item['imageUrl']?.toString() ?? '';
+                    String cleanedPath = rawPath.replaceAll(r'\/', '/');
+
+                    // Encoder correctement l'URL pour gérer les caractères spéciaux
+                    String fullUrl;
+                    try {
+                      // Séparer le chemin et le nom de fichier
+                      List<String> pathParts = cleanedPath.split('/');
+                      if (pathParts.isNotEmpty) {
+                        // Encoder seulement le nom de fichier (dernière partie)
+                        String fileName = pathParts.last;
+                        String encodedFileName = Uri.encodeComponent(fileName);
+                        pathParts[pathParts.length - 1] = encodedFileName;
+                        String encodedPath = pathParts.join('/');
+                        fullUrl = "${ApiConfig.baseUrl2}/$encodedPath";
+                      } else {
+                        fullUrl = "${ApiConfig.baseUrl2}/$cleanedPath";
+                      }
+                    } catch (e) {
+                      print('⚠️ Erreur d\'encodage URL: $e');
+                      fullUrl = "${ApiConfig.baseUrl2}/$cleanedPath";
+                    }
+
+                    print('🖼️ URL image générée: $fullUrl');
+
+                    return {
+                      'id_publicite': item['id_publicite']?.toString() ?? '',
+                      'name': item['name']?.toString() ?? 'Produit sans nom',
+                      'description':
+                          item['description']?.toString() ??
+                          'Aucune description',
+                      'price':
+                          int.tryParse(item['price']?.toString() ?? '0') ?? 0,
+                      'imageUrl': fullUrl,
+                      'category': item['category']?.toString() ?? 'Général',
+                      'isPromo': item['isPromo'] ?? true,
+                    };
+                  })
+                  .where((item) => item != null)
+                  .cast<Map<String, dynamic>>()
+                  .toList();
+
+          print('✅ ${staticAds.length} publicités traitées avec succès');
+
+          setState(() {
+            _promoProducts = staticAds;
+            _isLoading = false;
+          });
+        } catch (jsonError) {
+          print('❌ Erreur de parsing JSON: $jsonError');
+          print('📄 Contenu reçu: $responseBody');
+          setState(() {
+            _promoProducts = [];
+            _isLoading = false;
+          });
+        }
+      } else {
+        print('❌ Erreur HTTP: ${response.statusCode}');
+        print('📄 Message d\'erreur: ${response.body}');
+        setState(() {
+          _promoProducts = [];
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('❌ Exception lors du chargement des produits: $e');
+      setState(() {
+        _promoProducts = [];
+        _isLoading = false;
+      });
+    }
+  }
+
+  static String formatImageUrl(String imageUrl) {
+    if (imageUrl.isEmpty) return '';
+
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+
     String cleanPath = imageUrl;
+
+    // Enlever préfixes inutiles
     if (cleanPath.startsWith('app/')) {
-      cleanPath = cleanPath.substring(4); // Enlever le préfixe "app/"
+      cleanPath = cleanPath.substring(4);
     }
     if (cleanPath.startsWith('public/')) {
-      cleanPath = cleanPath.substring(7); // Enlever le préfixe "public/"
+      cleanPath = cleanPath.substring(7);
     }
     if (cleanPath.startsWith('../../')) {
-      cleanPath = cleanPath.substring(6); // Enlever le préfixe "../../"
+      cleanPath = cleanPath.substring(6);
     }
-    
-    // Déterminer si c'est une image de kit
+
+    // Éviter les doublons de /public
+    cleanPath = cleanPath.replaceAll(RegExp(r'(\/public)+\/'), '/');
+
     if (cleanPath.contains('img/kit/')) {
-      return 'https://dev-mani.io/app.callitris-distribution.com/app/public/${cleanPath}';
+      return 'https://app.callitris-distribution.com/app/$cleanPath';
     } else {
-      return 'https://dev-mani.io/app.callitris-distribution.com/${cleanPath}';
+      return 'https://app.callitris-distribution.com/app/$cleanPath';
     }
   }
-}
 
   Future<void> _loadData() async {
     setState(() {
@@ -65,14 +252,11 @@ static String formatImageUrl(String imageUrl) {
     });
 
     try {
-      // Charger les catégories depuis l'API
-      final categories = await CatalogueService.getCategories();
+      final categories = await CatalogueService.getCategories(5);
 
       if (categories.isNotEmpty) {
-        // Transformer les données pour correspondre à notre format
         final List<Map<String, dynamic>> formattedCategories =
             categories.map((category) {
-              // Déterminer l'icône en fonction du nom de la catégorie
               IconData icon = Icons.category;
               Color color = Colors.blue;
 
@@ -117,7 +301,7 @@ static String formatImageUrl(String imageUrl) {
                 'icon': icon,
                 'color': color,
                 'image':
-                    'assets/images/category_default.jpg', // Image par défaut
+                    'assets/images/category_default.jpg',
               };
             }).toList();
 
@@ -126,24 +310,17 @@ static String formatImageUrl(String imageUrl) {
         });
       }
 
-      // Charger quelques produits en vedette
       List<Map<String, dynamic>> featuredProducts = [];
 
       if (_categories.isNotEmpty) {
         final firstCategoryProducts =
-            await CatalogueService.getProductsByCategoryNewApi(
+            await CatalogueService.getProductsByCategoryNew(
               _categories[0]['id'],
             );
 
         if (firstCategoryProducts.isNotEmpty) {
-          // Prendre les 3 premiers produits comme produits en vedette
-          // Dans la méthode _loadData, mettre à jour la partie qui traite les URL d'images
-
-          // Prendre les 3 premiers produits comme produits en vedette
-          // Dans _loadData, pour les produits en vedette
           featuredProducts =
-              firstCategoryProducts.take(3).map((product) {
-                // Traiter l'URL de l'image
+              firstCategoryProducts.take(4).map((product) {
                 String imageUrl =
                     product['photo_kit'] ?? 'assets/images/product_default.jpg';
 
@@ -168,12 +345,12 @@ static String formatImageUrl(String imageUrl) {
                       ) ??
                       0,
                   'imageUrl': formatImageUrl(imageUrl),
-                  'discount': '15%', // Valeur par défaut
+                  'discount': '15%',
                   'categoryId': _categories[0]['id'].toString(),
                   'description':
                       product['description_kit'] ??
                       'Aucune description disponible',
-                  'inStock': true, // Par défaut
+                  'inStock': true,
                 };
               }).toList();
         }
@@ -186,7 +363,6 @@ static String formatImageUrl(String imageUrl) {
       // ...
     } catch (e) {
       print('Erreur lors du chargement des données: $e');
-      // En cas d'erreur, utiliser les données fictives
     } finally {
       setState(() {
         _isLoading = false;
@@ -203,7 +379,7 @@ static String formatImageUrl(String imageUrl) {
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: () {
-              // Ouvrir la recherche
+              // la barre recherche
             },
           ),
         ],
@@ -220,22 +396,17 @@ static String formatImageUrl(String imageUrl) {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Bannière promotionnelle
-                      _buildPromoBanner(),
-
+                      _buildHorizontalBanners(),
                       const SizedBox(height: 24),
 
-                      // Catégories
                       _buildCategoriesSection(),
 
                       const SizedBox(height: 24),
 
-                      // Produits en vedette
                       _buildFeaturedProductsSection(),
 
                       const SizedBox(height: 24),
 
-                      // Options de paiement
                       _buildPaymentOptionsSection(),
 
                       const SizedBox(height: 24),
@@ -246,78 +417,231 @@ static String formatImageUrl(String imageUrl) {
     );
   }
 
-  Widget _buildPromoBanner() {
+  Widget _buildHorizontalBanners() {
+    final List<Map<String, dynamic>> banners = _promoProducts;
+
+    return SizedBox(
+      height: 140,
+      child: ListView.builder(
+        controller: _bannerScrollController,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: banners.length,
+        itemBuilder: (context, index) {
+          final banner = banners[index];
+          return _buildPromoBanner(
+            imageUrl: banner['imageUrl'],
+            title: banner['name'],
+            subtitle: banner['description'],
+            id: banner['id_publicite'],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPromoBanner({
+    String? id,
+    String? imageUrl,
+    String title = 'Nouveaux produits',
+    String subtitle = 'Découvrez notre nouvelle collection',
+    String buttonText = 'Voir plus',
+    VoidCallback? onPressed,
+    List<Color>? gradientColors,
+    IconData? backgroundIcon,
+  }) {
+    final bool hasImage = imageUrl != null && imageUrl.isNotEmpty;
+    final bool isNetworkImage =
+        hasImage &&
+        (imageUrl.startsWith('http') || imageUrl.contains('public/img'));
+
     return Container(
-      width: double.infinity,
-      height: 150,
-      margin: const EdgeInsets.all(16),
+      width: 260,
+      height: 120,
+      margin: const EdgeInsets.only(
+        right: 12,
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppTheme.color.primaryColor, AppTheme.color.secondaryColor],
-        ),
+        gradient:
+            hasImage
+                ? null
+                : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors:
+                      gradientColors ??
+                      [
+                        AppTheme.color.primaryColor,
+                        AppTheme.color.secondaryColor,
+                      ],
+                ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.color.primaryColor.withOpacity(0.3),
+            color: AppTheme.color.primaryColor.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -20,
-            bottom: -20,
-            child: Icon(
-              Icons.shopping_cart,
-              size: 150,
-              color: Colors.white.withOpacity(0.1),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'Nouveaux produits',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          children: [
+            if (hasImage)
+              Positioned.fill(
+                child:
+                    isNetworkImage
+                        ? Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors:
+                                      gradientColors ??
+                                      [
+                                        AppTheme.color.primaryColor,
+                                        AppTheme.color.secondaryColor,
+                                      ],
+                                ),
+                              ),
+                            );
+                          },
+                        )
+                        : Image.asset(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors:
+                                      gradientColors ??
+                                      [
+                                        AppTheme.color.primaryColor,
+                                        AppTheme.color.secondaryColor,
+                                      ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+              ),
+
+            if (hasImage)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.3),
+                        Colors.black.withValues(alpha: 0.6),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Découvrez notre nouvelle collection',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
+              ),
+
+            if (!hasImage)
+              Positioned(
+                right: -15,
+                bottom: -15,
+                child: Icon(
+                  backgroundIcon ?? Icons.shopping_cart,
+                  size: 100,
+                  color: Colors.white.withValues(alpha: 0.1),
                 ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () {
-                    // Navigation vers les nouveaux produits
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppTheme.color.primaryColor,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+              ),
+
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18, 
+                      fontWeight: FontWeight.bold,
+                      shadows: [
+                        Shadow(
+                          offset: Offset(1, 1),
+                          blurRadius: 3,
+                          color: Colors.black45,
+                        ),
+                      ],
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      shadows: [
+                        Shadow(
+                          offset: Offset(1, 1),
+                          blurRadius: 3,
+                          color: Colors.black45,
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed:
+                        onPressed ??
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder:
+                                  (context) => promo.InfoScreen(infoId: id!),
+                            ),
+                          );
+                        },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppTheme.color.primaryColor,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      elevation: 2,
+                      minimumSize: const Size(
+                        0,
+                        28,
+                      ),
+                    ),
+                    child: Text(
+                      buttonText,
+                      style: const TextStyle(
+                        fontSize: 12,
+                      ),
                     ),
                   ),
-                  child: const Text('Voir plus'),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -327,36 +651,83 @@ static String formatImageUrl(String imageUrl) {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Catégories',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Catégories',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.color.textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Explorez nos collections',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppTheme.color.brunGris,
+                    ),
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: () {
-                  // Voir toutes les catégories
-                },
-                child: Text(
-                  'Voir tout',
-                  style: TextStyle(color: AppTheme.color.primaryColor),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.color.primaryColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AllCategoriesScreen(),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Voir tout',
+                        style: TextStyle(
+                          color: AppTheme.color.primaryColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        color: AppTheme.color.primaryColor,
+                        size: 12,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 20),
         SizedBox(
-          height: 135,
+          height: 170,
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             scrollDirection: Axis.horizontal,
             itemCount: _categories.length,
             itemBuilder: (context, index) {
               final category = _categories[index];
-              return _buildCategoryItem(category);
+              return _buildModernCategoryCard(category, index);
             },
           ),
         ),
@@ -364,7 +735,17 @@ static String formatImageUrl(String imageUrl) {
     );
   }
 
-  Widget _buildCategoryItem(Map<String, dynamic> category) {
+  Widget _buildModernCategoryCard(Map<String, dynamic> category, int index) {
+    final List<List<Color>> gradients = [
+       [const Color(0xFF667eea), const Color(0xFF764ba2)], // Violet-Bleu
+      [const Color(0xFFf093fb), const Color(0xFFf5576c)], // Rose-Rouge
+      [const Color.fromARGB(255, 50, 138, 215), const Color.fromARGB(255, 63, 192, 198)], // Bleu-Cyan
+      [const Color.fromARGB(255, 39, 176, 85), const Color(0xFF38f9d7)], // Vert-Turquoise
+      [const Color(0xFFfa709a), const Color(0xFFfee140)], // Rose-Jaune
+    ];
+
+    final gradient = gradients[index % gradients.length];
+
     return GestureDetector(
       onTap: () async {
         // Afficher un indicateur de chargement
@@ -376,15 +757,12 @@ static String formatImageUrl(String imageUrl) {
         );
 
         try {
-          // Récupérer les produits de cette catégorie avec la nouvelle API
-          final products = await CatalogueService.getProductsByCategoryNewApi(
+          final products = await CatalogueService.getProductsByCategoryNew(
             category['id'],
           );
 
-          // Fermer l'indicateur de chargement
           Navigator.pop(context);
 
-          // Naviguer vers l'écran des produits de la catégorie
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -392,7 +770,6 @@ static String formatImageUrl(String imageUrl) {
                   (context) => CategoryProductsScreen(
                     categoryId: category['id'],
                     categoryName: category['name'],
-
                     initialProducts:
                         products
                             .map(
@@ -418,7 +795,7 @@ static String formatImageUrl(String imageUrl) {
                                               '0',
                                         ) ??
                                         0) *
-                                    0.85, // 15% de réduction
+                                    0.85,
                                 'dailyPrice':
                                     int.tryParse(
                                       product['cout_journalier_kit']
@@ -432,14 +809,19 @@ static String formatImageUrl(String imageUrl) {
                                   product['photo_kit'] ??
                                       'assets/images/product_default.jpg',
                                 ),
-                                'rating': 4.5, // Valeur par défaut
-                                'inStock':
-                                    true, // Par défaut, considérer en stock
+                                'rating': 4.5,
+                                'inStock': true,
                                 'description':
                                     product['description_kit'] ??
                                     'Aucune description disponible',
                                 'categoryId': category['id'].toString(),
-                                'popularity': 80, // Valeur par défaut
+                                'popularity': 80,
+                                'livraison':
+                                    product['livraison'] ??
+                                    'indisponible',
+                                'delai_livraison':
+                                    product['delai_livraison'] ?? 'pas de délai',
+                                'garantie': product['garantie'] ?? 'aucune',
                               },
                             )
                             .toList(),
@@ -447,10 +829,7 @@ static String formatImageUrl(String imageUrl) {
             ),
           );
         } catch (e) {
-          // Fermer l'indicateur de chargement
           Navigator.pop(context);
-
-          // Afficher un message d'erreur
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Erreur lors du chargement des produits: $e'),
@@ -460,45 +839,100 @@ static String formatImageUrl(String imageUrl) {
         }
       },
       child: Container(
-        width: 100,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        child: Column(
+        width: 140,
+        margin: const EdgeInsets.only(right: 16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: gradient,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: gradient[0].withValues(alpha: 0.3),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
+            Positioned(
+              top: -20,
+              right: -20,
               child: Container(
+                width: 80,
+                height: 80,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: category['color'].withOpacity(0.3),
-                ),
-                child: Center(
-                  child: Icon(
-                    category['icon'],
-                    color: category['color'],
-                    size: 36,
-                  ),
+                  color: Colors.white.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              category['name'],
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            Positioned(
+              bottom: -10,
+              left: -10,
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.3),
+                        width: 1,
+                      ),
+                    ),
+                    child: Icon(
+                      category['icon'],
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+
+                  const Spacer(),
+
+                  // Nom de la catégorie
+                  Text(
+                    category['name'],
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  // Sous-titre
+                  Text(
+                    'Découvrir',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -521,7 +955,6 @@ static String formatImageUrl(String imageUrl) {
               ),
               TextButton(
                 onPressed: () {
-                  // Naviguer vers l'écran qui affiche tous les produits en vedette
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -549,6 +982,14 @@ static String formatImageUrl(String imageUrl) {
                                         'categoryId': product['categoryId'],
                                         'popularity':
                                             90, // Valeur par défaut élevée pour les produits en vedette
+                                        'livraison':
+                                            product['livraison'] ??
+                                            'indisponible',
+                                        'delai_livraison':
+                                            product['delai_livraison'] ??
+                                            'pas de délai',
+                                        'garantie':
+                                            product['garantie'] ?? 'aucune',
                                       },
                                     )
                                     .toList(),
@@ -565,11 +1006,17 @@ static String formatImageUrl(String imageUrl) {
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 220,
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            scrollDirection: Axis.horizontal,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 0.75,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
             itemCount: _featuredProducts.length,
             itemBuilder: (context, index) {
               final product = _featuredProducts[index];
@@ -581,9 +1028,7 @@ static String formatImageUrl(String imageUrl) {
     );
   }
 
-  // Dans _buildProductItem
   Widget _buildProductItem(Map<String, dynamic> product) {
-    // Vérifier si l'URL de l'image est une URL complète ou un chemin relatif
     final String imageUrl = product['imageUrl'];
     final bool isNetworkImage =
         imageUrl.startsWith('http://') ||
@@ -591,12 +1036,10 @@ static String formatImageUrl(String imageUrl) {
         imageUrl.contains('public/img') ||
         imageUrl.startsWith('/');
 
-    // Construire l'URL correcte pour les images
     String finalImageUrl = formatImageUrl(imageUrl);
 
     return GestureDetector(
       onTap: () {
-        // Navigation vers le détail du produit
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -604,8 +1047,8 @@ static String formatImageUrl(String imageUrl) {
                 (context) => ProductDetailScreen(
                   product: {
                     ...product,
-                    'imageUrl': finalImageUrl, // Utiliser l'URL corrigée
-                    'nombre_jour_cat': 150, // Valeur par défaut
+                    'imageUrl': finalImageUrl, 
+                    'nombre_jour_cat': 150, 
                     'inStock': product['inStock'] ?? true,
                     'categoryName': 'Produit en vedette',
                   },
@@ -613,16 +1056,13 @@ static String formatImageUrl(String imageUrl) {
           ),
         );
       },
-      // Reste du code inchangé...
       child: Container(
-        width: 160,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -631,7 +1071,6 @@ static String formatImageUrl(String imageUrl) {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image du produit avec badge
             Stack(
               children: [
                 ClipRRect(
@@ -643,14 +1082,12 @@ static String formatImageUrl(String imageUrl) {
                           ? Image.network(
                             finalImageUrl,
                             width: double.infinity,
-                            height: 120,
+                            height: 100,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
-                              print(
-                                'Erreur de chargement d\'image: $finalImageUrl - $error',
-                              );
+                              
                               return Container(
-                                height: 120,
+                                height: 100,
                                 color: Colors.grey[200],
                                 child: Center(
                                   child: Icon(
@@ -664,11 +1101,11 @@ static String formatImageUrl(String imageUrl) {
                           : Image.asset(
                             finalImageUrl,
                             width: double.infinity,
-                            height: 120,
+                            height: 100,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Container(
-                                height: 120,
+                                height: 100,
                                 color: Colors.grey[200],
                                 child: Center(
                                   child: Icon(
@@ -707,38 +1144,40 @@ static String formatImageUrl(String imageUrl) {
             ),
 
             // Informations du produit
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product['name'],
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      product['name'],
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_formatPrice(product['price'])} FCFA',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.color.primaryColor,
+                    const SizedBox(height: 2),
+                    Text(
+                      '${_formatPrice(product['price'])} FCFA',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.color.primaryColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${_formatPrice(product['dailyPrice'])} FCFA/jour',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.color.brunGris,
+                    Text(
+                      '${_formatPrice(product['dailyPrice'])} FCFA/jour',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.color.brunGris,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -760,14 +1199,14 @@ static String formatImageUrl(String imageUrl) {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(
-                child: _buildPaymentOptionCard(
-                  title: 'Paiement cash',
-                  description: 'Économisez jusqu\'à 15% sur votre achat',
-                  icon: Icons.payments_outlined,
-                  color: AppTheme.color.greenColor,
-                ),
-              ),
+              // Expanded(
+              //   child: _buildPaymentOptionCard(
+              //     title: 'Paiement cash',
+              //     description: 'Économisez jusqu\'à 15% sur votre achat',
+              //     icon: Icons.payments_outlined,
+              //     color: AppTheme.color.greenColor,
+              //   ),
+              // ),
               const SizedBox(width: 16),
               Expanded(
                 child: _buildPaymentOptionCard(

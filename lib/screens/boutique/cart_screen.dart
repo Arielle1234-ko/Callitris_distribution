@@ -9,7 +9,7 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  bool _isLoading = false;
+  final bool _isLoading = false;
   List<Map<String, dynamic>> _cartItems = [
     {
       'id': '1',
@@ -30,27 +30,30 @@ class _CartScreenState extends State<CartScreen> {
       'imageUrl': 'assets/images/tv1.jpg',
     },
   ];
-  
+
   String _formatPrice(dynamic price) {
     // Convertir en entier si nécessaire
     final int priceInt = price is int ? price : price.toInt();
     final String priceString = priceInt.toString();
     final StringBuffer result = StringBuffer();
-    
+
     for (int i = 0; i < priceString.length; i++) {
       if (i > 0 && (priceString.length - i) % 3 == 0) {
         result.write(' ');
       }
       result.write(priceString[i]);
     }
-    
+
     return result.toString();
   }
-  
+
   int _calculateTotal() {
-    return _cartItems.fold(0, (total, item) => total + (item['price'] * item['quantity'] as int));
+    return _cartItems.fold(
+      0,
+      (total, item) => total + (item['price'] * item['quantity'] as int),
+    );
   }
-  
+
   void _updateQuantity(Map<String, dynamic> item, int change) {
     setState(() {
       final int newQuantity = item['quantity'] + change;
@@ -61,25 +64,24 @@ class _CartScreenState extends State<CartScreen> {
       }
     });
   }
-  
+
   void _removeItem(Map<String, dynamic> item) {
     setState(() {
       _cartItems.removeWhere((cartItem) => cartItem['id'] == item['id']);
     });
   }
-  
+
   void _showClearCartDialog() {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text(
             'Vider le panier',
             style: TextStyle(color: AppTheme.color.primaryColor),
           ),
-          content: const Text(
-            'Êtes-vous sûr de vouloir vider votre panier ?',
-          ),
+          content: const Text('Êtes-vous sûr de vouloir vider votre panier ?'),
           actions: [
             TextButton(
               onPressed: () {
@@ -107,7 +109,7 @@ class _CartScreenState extends State<CartScreen> {
       },
     );
   }
-  
+
   void _proceedToCheckout() {
     if (_cartItems.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -118,7 +120,7 @@ class _CartScreenState extends State<CartScreen> {
       );
       return;
     }
-    
+
     // Naviguer vers l'écran de paiement
     // TODO: Implémenter la navigation vers l'écran de paiement
     ScaffoldMessenger.of(context).showSnackBar(
@@ -143,25 +145,22 @@ class _CartScreenState extends State<CartScreen> {
             ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _cartItems.isEmpty
+      body:
+          _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _cartItems.isEmpty
               ? _buildEmptyCart()
               : _buildCartContent(),
       bottomNavigationBar: _cartItems.isEmpty ? null : _buildBottomBar(),
     );
   }
-  
+
   Widget _buildEmptyCart() {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.shopping_cart_outlined,
-            size: 80,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.shopping_cart_outlined, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             'Votre panier est vide',
@@ -174,9 +173,7 @@ class _CartScreenState extends State<CartScreen> {
           const SizedBox(height: 8),
           Text(
             'Parcourez notre boutique pour trouver des produits',
-            style: TextStyle(
-              color: AppTheme.color.brunGris,
-            ),
+            style: TextStyle(color: AppTheme.color.brunGris),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -190,7 +187,7 @@ class _CartScreenState extends State<CartScreen> {
       ),
     );
   }
-  
+
   Widget _buildCartContent() {
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -198,30 +195,25 @@ class _CartScreenState extends State<CartScreen> {
         // En-tête
         Text(
           'Articles (${_cartItems.length})',
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
-        
+
         // Liste des articles
-        ..._cartItems.map((item) => _buildCartItem(item)).toList(),
-        
+        ..._cartItems.map((item) => _buildCartItem(item)),
+
         const SizedBox(height: 16),
-        
+
         // Résumé de la commande
         _buildOrderSummary(),
       ],
     );
   }
-  
+
   Widget _buildCartItem(Map<String, dynamic> item) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
@@ -250,7 +242,7 @@ class _CartScreenState extends State<CartScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            
+
             // Informations sur le produit
             Expanded(
               child: Column(
@@ -282,7 +274,7 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  
+
                   // Contrôles de quantité
                   Row(
                     children: [
@@ -339,12 +331,10 @@ class _CartScreenState extends State<CartScreen> {
       ),
     );
   }
-  
+
   Widget _buildOrderSummary() {
     return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -359,47 +349,39 @@ class _CartScreenState extends State<CartScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            
+
             // Sous-total
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Sous-total',
-                  style: TextStyle(
-                    color: AppTheme.color.brunGris,
-                  ),
+                  style: TextStyle(color: AppTheme.color.brunGris),
                 ),
                 Text(
                   '${_formatPrice(_calculateTotal())} FCFA',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            
+
             // Frais de livraison
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Frais de livraison',
-                  style: TextStyle(
-                    color: AppTheme.color.brunGris,
-                  ),
+                  style: TextStyle(color: AppTheme.color.brunGris),
                 ),
                 Text(
                   '2 000 FCFA',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            
+
             // Total
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -425,7 +407,7 @@ class _CartScreenState extends State<CartScreen> {
       ),
     );
   }
-  
+
   Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -448,10 +430,7 @@ class _CartScreenState extends State<CartScreen> {
               children: [
                 const Text(
                   'Total',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.grey, fontSize: 14),
                 ),
                 Text(
                   '${_formatPrice(_calculateTotal() + 2000)} FCFA',

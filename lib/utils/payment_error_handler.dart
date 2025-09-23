@@ -8,13 +8,13 @@ class PaymentErrorHandler {
     if (error == null) {
       return CinetPayConfig.errorMessages['UNKNOWN_ERROR']!;
     }
-    
+
     // Si c'est une Map (réponse d'erreur structurée)
     if (error is Map<String, dynamic>) {
       final code = error['code']?.toString();
       final message = error['message']?.toString();
       final description = error['description']?.toString();
-      
+
       // Codes d'erreur spécifiques CinetPay
       switch (code) {
         case '01':
@@ -32,53 +32,52 @@ class PaymentErrorHandler {
         case '07':
           return 'Service temporairement indisponible';
         default:
-          return description ?? message ?? CinetPayConfig.errorMessages['UNKNOWN_ERROR']!;
+          return description ??
+              message ??
+              CinetPayConfig.errorMessages['UNKNOWN_ERROR']!;
       }
     }
-    
+
     // Si c'est une chaîne
     if (error is String) {
       final errorLower = error.toLowerCase();
-      
+
       if (errorLower.contains('insufficient') || errorLower.contains('fonds')) {
         return CinetPayConfig.errorMessages['INSUFFICIENT_FUNDS']!;
-      } else if (errorLower.contains('invalid') || errorLower.contains('invalide')) {
+      } else if (errorLower.contains('invalid') ||
+          errorLower.contains('invalide')) {
         return CinetPayConfig.errorMessages['INVALID_PHONE']!;
-      } else if (errorLower.contains('network') || errorLower.contains('réseau')) {
+      } else if (errorLower.contains('network') ||
+          errorLower.contains('réseau')) {
         return CinetPayConfig.errorMessages['NETWORK_ERROR']!;
-      } else if (errorLower.contains('timeout') || errorLower.contains('expired')) {
+      } else if (errorLower.contains('timeout') ||
+          errorLower.contains('expired')) {
         return CinetPayConfig.errorMessages['TIMEOUT']!;
-      } else if (errorLower.contains('cancelled') || errorLower.contains('annulé')) {
+      } else if (errorLower.contains('cancelled') ||
+          errorLower.contains('annulé')) {
         return CinetPayConfig.errorMessages['PAYMENT_CANCELLED']!;
       }
-      
+
       return error;
     }
-    
+
     return CinetPayConfig.errorMessages['UNKNOWN_ERROR']!;
   }
-  
+
   /// Affiche une notification d'erreur
   static void showErrorNotification(BuildContext context, dynamic error) {
     final message = getErrorMessage(error);
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(
-              Icons.error_outline,
-              color: Colors.white,
-              size: 20,
-            ),
+            const Icon(Icons.error_outline, color: Colors.white, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                ),
+                style: const TextStyle(color: Colors.white, fontSize: 14),
               ),
             ),
           ],
@@ -86,9 +85,7 @@ class PaymentErrorHandler {
         backgroundColor: Colors.red,
         duration: const Duration(seconds: 4),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         action: SnackBarAction(
           label: 'OK',
           textColor: Colors.white,
@@ -99,7 +96,7 @@ class PaymentErrorHandler {
       ),
     );
   }
-  
+
   /// Affiche une notification de succès
   static void showSuccessNotification(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -115,10 +112,7 @@ class PaymentErrorHandler {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                ),
+                style: const TextStyle(color: Colors.white, fontSize: 14),
               ),
             ),
           ],
@@ -126,32 +120,23 @@ class PaymentErrorHandler {
         backgroundColor: const Color(0xFF4CAF50),
         duration: const Duration(seconds: 3),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }
-  
+
   /// Affiche une notification d'information
   static void showInfoNotification(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(
-              Icons.info_outline,
-              color: Colors.white,
-              size: 20,
-            ),
+            const Icon(Icons.info_outline, color: Colors.white, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                ),
+                style: const TextStyle(color: Colors.white, fontSize: 14),
               ),
             ),
           ],
@@ -159,109 +144,110 @@ class PaymentErrorHandler {
         backgroundColor: Colors.blue,
         duration: const Duration(seconds: 3),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }
-  
+
   /// Affiche un dialog de confirmation pour retry
-  static Future<bool> showRetryDialog(BuildContext context, String error) async {
+  static Future<bool> showRetryDialog(
+    BuildContext context,
+    String error,
+  ) async {
     return await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.error_outline,
-                color: Colors.red,
-                size: 24,
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'Erreur de paiement',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                getErrorMessage(error),
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Voulez-vous réessayer ?',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Annuler',
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4CAF50),
-                foregroundColor: Colors.white,
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) {
+            return PopScope(
+              canPop: false,
+              child: AlertDialog(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(16),
                 ),
+                title: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: Colors.red, size: 24),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Erreur de paiement',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      getErrorMessage(error),
+                      style: const TextStyle(fontSize: 14, height: 1.4),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Voulez-vous réessayer ?',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: Text(
+                      'Annuler',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4CAF50),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text('Réessayer'),
+                  ),
+                ],
               ),
-              child: const Text('Réessayer'),
-            ),
-          ],
-        );
-      },
-    ) ?? false;
+            );
+          },
+        ) ??
+        false;
   }
-  
+
   /// Vérifie si une erreur est récupérable (peut être retentée)
   static bool isRetryableError(dynamic error) {
     if (error is Map<String, dynamic>) {
       final code = error['code']?.toString();
       // Codes d'erreur non récupérables
-      final nonRetryableCodes = ['02', '03', '05']; // Fonds insuffisants, numéro invalide, annulé
+      final nonRetryableCodes = [
+        '02',
+        '03',
+        '05',
+      ]; // Fonds insuffisants, numéro invalide, annulé
       return !nonRetryableCodes.contains(code);
     }
-    
+
     if (error is String) {
       final errorLower = error.toLowerCase();
       // Erreurs non récupérables
-      if (errorLower.contains('insufficient') || 
-          errorLower.contains('invalid') || 
+      if (errorLower.contains('insufficient') ||
+          errorLower.contains('invalid') ||
           errorLower.contains('cancelled')) {
         return false;
       }
     }
-    
+
     return true; // Par défaut, on peut réessayer
   }
-  
+
   /// Affiche un indicateur de chargement
   static void showLoadingDialog(BuildContext context, {String? message}) {
     showDialog(
@@ -277,9 +263,7 @@ class PaymentErrorHandler {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(
-                  color: Color(0xFF4CAF50),
-                ),
+                const CircularProgressIndicator(color: Color(0xFF4CAF50)),
                 const SizedBox(height: 16),
                 Text(
                   message ?? 'Traitement en cours...',
@@ -296,7 +280,7 @@ class PaymentErrorHandler {
       },
     );
   }
-  
+
   /// Ferme le dialog de chargement
   static void hideLoadingDialog(BuildContext context) {
     if (Navigator.canPop(context)) {

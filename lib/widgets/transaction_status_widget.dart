@@ -9,11 +9,11 @@ class TransactionStatusWidget extends StatelessWidget {
   final VoidCallback? onTap;
 
   const TransactionStatusWidget({
-    Key? key,
+    super.key,
     required this.transaction,
     this.showDetails = false,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -301,11 +301,11 @@ class TransactionListWidget extends StatelessWidget {
   final String? emptyMessage;
 
   const TransactionListWidget({
-    Key? key,
+    super.key,
     required this.transactions,
     this.onTransactionTap,
     this.emptyMessage,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

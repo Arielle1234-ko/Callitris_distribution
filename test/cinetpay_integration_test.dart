@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:callitris/config/cinetpay_config.dart';
 import 'package:callitris/models/cinetpay_transaction.dart';
-import 'package:callitris/services/transaction_history_service.dart';
 import 'package:callitris/utils/payment_error_handler.dart';
 
 void main() {

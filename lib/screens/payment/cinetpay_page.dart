@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:callitris/utils/payment_error_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class CinetPayPage extends StatefulWidget {
@@ -9,17 +8,18 @@ class CinetPayPage extends StatefulWidget {
   final Function(Map<String, dynamic>) onPaymentResult;
 
   const CinetPayPage({
-    Key? key,
+    super.key,
     required this.paymentUrl,
     required this.transactionId,
     required this.onPaymentResult,
-  }) : super(key: key);
+  });
 
   @override
   State<CinetPayPage> createState() => _CinetPayPageState();
 }
 
-class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver {
+class _CinetPayPageState extends State<CinetPayPage>
+    with WidgetsBindingObserver {
   late final WebViewController _controller;
   bool _isLoading = true;
   bool _hasError = false;
@@ -51,61 +51,72 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
   }
 
   void _initializeWebView() {
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0x00000000))
-      ..setUserAgent('Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36')
-      ..enableZoom(true)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (String url) {
-            print('🌐 Page started: $url');
-            setState(() {
-              _isLoading = true;
-              _hasError = false;
-            });
-            _handleUrlChange(url);
-          },
-          onPageFinished: (String url) {
-            print('✅ Page finished: $url');
-            setState(() {
-              _isLoading = false;
-            });
-          },
-          onWebResourceError: (WebResourceError error) {
-            print('❌ WebView Error: ${error.description} (Code: ${error.errorCode})');
-            print('❌ Failed URL: ${error.url}');
+    _controller =
+        WebViewController()
+          ..setJavaScriptMode(JavaScriptMode.unrestricted)
+          ..setBackgroundColor(const Color(0x00000000))
+          ..setUserAgent(
+            'Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36',
+          )
+          ..enableZoom(false)
+          ..setNavigationDelegate(
+            NavigationDelegate(
+              onPageStarted: (String url) {
+                print('🌐 Page started: $url');
+                setState(() {
+                  _isLoading = true;
+                  _hasError = false;
+                });
+                _handleUrlChange(url);
+              },
+              onPageFinished: (String url) {
+                print('✅ Page finished: $url');
+                setState(() {
+                  _isLoading = false;
+                });
+                _disableScrolling();
+              },
+              onWebResourceError: (WebResourceError error) {
+                print(
+                  '❌ WebView Error: ${error.description} (Code: ${error.errorCode})',
+                );
+                print('❌ Failed URL: ${error.url}');
 
-            // Ne pas traiter comme une erreur fatale si c'est juste un problème d'URL scheme
-            if (error.errorCode == -10 && error.url != null && _shouldHandleExternally(error.url!)) {
-              print('🔄 Erreur d\'URL scheme détectée, tentative de gestion externe...');
-              _handleExternalUrl(error.url!);
-              return; // Ne pas afficher d'erreur
-            }
+                // Ne pas traiter comme une erreur fatale si c'est juste un problème d'URL scheme
+                if (error.errorCode == -10 &&
+                    error.url != null &&
+                    _shouldHandleExternally(error.url!)) {
+                  print(
+                    '🔄 Erreur d\'URL scheme détectée, tentative de gestion externe...',
+                  );
+                  _handleExternalUrl(error.url!);
+                  return; // Ne pas afficher d'erreur
+                }
 
-            setState(() {
-              _isLoading = false;
-              _hasError = true;
-              _errorMessage = 'Erreur de chargement: ${error.description}\nCode: ${error.errorCode}\nURL: ${error.url}';
-            });
-          },
-          onNavigationRequest: (NavigationRequest request) {
-            print('🔄 Navigation request: ${request.url}');
-            _handleUrlChange(request.url);
+                setState(() {
+                  _isLoading = false;
+                  _hasError = true;
+                  _errorMessage =
+                      'Erreur de chargement: ${error.description}\nCode: ${error.errorCode}\nURL: ${error.url}';
+                });
+              },
+              onNavigationRequest: (NavigationRequest request) {
+                print('🔄 Navigation request: ${request.url}');
+                _handleUrlChange(request.url);
 
-            // Gérer les URL schemes spéciaux (intent://, market://, etc.)
-            if (_shouldHandleExternally(request.url)) {
-              _handleExternalUrl(request.url);
-              return NavigationDecision.prevent;
-            }
+                // Gérer les URL schemes spéciaux (intent://, market://, etc.)
+                if (_shouldHandleExternally(request.url)) {
+                  _handleExternalUrl(request.url);
+                  return NavigationDecision.prevent;
+                }
 
-            return NavigationDecision.navigate;
-          },
-          onHttpError: (HttpResponseError error) {
-            print('🚫 HTTP Error: ${error.response?.statusCode}');
-          },
-        ),
-      );
+                return NavigationDecision.navigate;
+              },
+              onHttpError: (HttpResponseError error) {
+                print('🚫 HTTP Error: ${error.response?.statusCode}');
+              },
+            ),
+          );
 
     // Configurer les permissions et paramètres avancés
     _controller.setOnConsoleMessage((JavaScriptConsoleMessage message) {
@@ -118,7 +129,8 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
 
   void _loadUrlWithHeaders() {
     final headers = {
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
       'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
       'Accept-Encoding': 'gzip, deflate, br',
       'DNT': '1',
@@ -129,10 +141,37 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
     print('🚀 Loading URL: ${widget.paymentUrl}');
     print('📋 Headers: $headers');
 
-    _controller.loadRequest(
-      Uri.parse(widget.paymentUrl),
-      headers: headers,
-    );
+    _controller.loadRequest(Uri.parse(widget.paymentUrl), headers: headers);
+  }
+
+  /// Désactive le défilement dans la WebView
+  void _disableScrolling() {
+    _controller.runJavaScript('''
+      // Désactiver le défilement sur le body et html
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+
+      // Désactiver les événements de défilement
+      document.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('wheel', function(e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      // Fixer la hauteur du viewport
+      document.body.style.height = '100vh';
+      document.body.style.maxHeight = '100vh';
+      document.documentElement.style.height = '100vh';
+      document.documentElement.style.maxHeight = '100vh';
+
+      // Désactiver le zoom
+      var meta = document.createElement('meta');
+      meta.name = 'viewport';
+      meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
+      document.getElementsByTagName('head')[0].appendChild(meta);
+    ''');
   }
 
   void _handleUrlChange(String url) {
@@ -210,19 +249,19 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
 
     // URL schemes qui nécessitent une application externe
     final externalSchemes = [
-      'intent',      // Android intent URLs
-      'market',      // Google Play Store
-      'tel',         // Numéros de téléphone
-      'sms',         // SMS
-      'mailto',      // Email
-      'whatsapp',    // WhatsApp
-      'fb',          // Facebook
-      'twitter',     // Twitter
-      'instagram',   // Instagram
-      'wave',        // Wave (paiement mobile)
-      'orange',      // Orange Money
-      'mtn',         // MTN Mobile Money
-      'moov',        // Moov Money
+      'intent', // Android intent URLs
+      'market', // Google Play Store
+      'tel', // Numéros de téléphone
+      'sms', // SMS
+      'mailto', // Email
+      'whatsapp', // WhatsApp
+      'fb', // Facebook
+      'twitter', // Twitter
+      'instagram', // Instagram
+      'wave', // Wave (paiement mobile)
+      'orange', // Orange Money
+      'mtn', // MTN Mobile Money
+      'moov', // Moov Money
     ];
 
     return externalSchemes.contains(uri.scheme.toLowerCase());
@@ -248,10 +287,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
       // Pour les autres URL schemes
       final uri = Uri.parse(url);
       if (await canLaunchUrl(uri)) {
-        await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
         print('✅ URL externe ouverte avec succès');
       } else {
         print('❌ Impossible d\'ouvrir l\'URL externe: $url');
@@ -276,10 +312,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
         // Essayer d'ouvrir l'URL Wave réelle dans le navigateur
         final uri = Uri.parse(realWaveUrl);
         if (await canLaunchUrl(uri)) {
-          await launchUrl(
-            uri,
-            mode: LaunchMode.externalApplication,
-          );
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
           print('✅ URL Wave ouverte dans le navigateur');
           return;
         }
@@ -288,17 +321,16 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
       // Si l'extraction échoue, essayer d'ouvrir Wave directement
       final waveAppUri = Uri.parse('wave://');
       if (await canLaunchUrl(waveAppUri)) {
-        await launchUrl(
-          waveAppUri,
-          mode: LaunchMode.externalApplication,
-        );
+        await launchUrl(waveAppUri, mode: LaunchMode.externalApplication);
         print('✅ Application Wave ouverte directement');
 
         // Informer l'utilisateur qu'il doit compléter le paiement dans Wave
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Veuillez compléter le paiement dans l\'application Wave'),
+              content: Text(
+                'Veuillez compléter le paiement dans l\'application Wave',
+              ),
               backgroundColor: Colors.blue,
               duration: Duration(seconds: 5),
             ),
@@ -332,10 +364,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
 
         final uri = Uri.parse(httpsUrl);
         if (await canLaunchUrl(uri)) {
-          await launchUrl(
-            uri,
-            mode: LaunchMode.externalApplication,
-          );
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
           print('✅ Intent URL convertie et ouverte');
           return;
         }
@@ -344,10 +373,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
       // Si la conversion échoue, essayer d'ouvrir l'intent directement
       final uri = Uri.parse(intentUrl);
       if (await canLaunchUrl(uri)) {
-        await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
         print('✅ Intent URL ouverte directement');
       } else {
         throw Exception('Impossible d\'ouvrir l\'intent URL');
@@ -364,12 +390,11 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Application requise non installée pour: ${Uri.parse(url).scheme}'),
-        backgroundColor: Colors.orange,
-        action: SnackBarAction(
-          label: 'Continuer',
-          onPressed: () {},
+        content: Text(
+          'Application requise non installée pour: ${Uri.parse(url).scheme}',
         ),
+        backgroundColor: Colors.orange,
+        action: SnackBarAction(label: 'Continuer', onPressed: () {}),
       ),
     );
   }
@@ -380,12 +405,13 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Application Wave requise'),
           content: const Text(
             'Pour effectuer ce paiement, vous devez avoir l\'application Wave installée. '
-            'Voulez-vous l\'installer depuis le Google Play Store ?'
+            'Voulez-vous l\'installer depuis le Google Play Store ?',
           ),
           actions: [
             TextButton(
@@ -399,14 +425,24 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
                 Navigator.of(context).pop();
 
                 // Ouvrir le Play Store pour installer Wave
-                final playStoreUri = Uri.parse('market://details?id=com.wave.personal');
-                final playStoreHttpsUri = Uri.parse('https://play.google.com/store/apps/details?id=com.wave.personal');
+                final playStoreUri = Uri.parse(
+                  'market://details?id=com.wave.personal',
+                );
+                final playStoreHttpsUri = Uri.parse(
+                  'https://play.google.com/store/apps/details?id=com.wave.personal',
+                );
 
                 try {
                   if (await canLaunchUrl(playStoreUri)) {
-                    await launchUrl(playStoreUri, mode: LaunchMode.externalApplication);
+                    await launchUrl(
+                      playStoreUri,
+                      mode: LaunchMode.externalApplication,
+                    );
                   } else if (await canLaunchUrl(playStoreHttpsUri)) {
-                    await launchUrl(playStoreHttpsUri, mode: LaunchMode.externalApplication);
+                    await launchUrl(
+                      playStoreHttpsUri,
+                      mode: LaunchMode.externalApplication,
+                    );
                   } else {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -479,10 +515,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
     try {
       final uri = Uri.parse(widget.paymentUrl);
       if (await canLaunchUrl(uri)) {
-        await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
 
         // Vérifier si le widget est encore monté avant d'utiliser le contexte
         if (!mounted) return;
@@ -492,7 +525,8 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
           'success': false,
           'status': 'EXTERNAL_BROWSER',
           'transaction_id': widget.transactionId,
-          'message': 'Paiement ouvert dans le navigateur externe. Veuillez vérifier le statut manuellement.',
+          'message':
+              'Paiement ouvert dans le navigateur externe. Veuillez vérifier le statut manuellement.',
         });
         Navigator.of(context).pop();
       } else {
@@ -508,15 +542,10 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
       print('Erreur lors de l\'ouverture du navigateur: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur: $e'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
       );
     }
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -561,36 +590,87 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
             ),
         ],
       ),
-      body: Stack(
-        children: [
-          if (!_hasError)
-            WebViewWidget(controller: _controller)
-          else
-            _buildErrorWidget(),
-          
-          if (_isLoading)
-            Container(
-              color: Colors.white,
-              child: const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      color: Color(0xFF2E7D32),
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      'Chargement de la page de paiement...',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.grey,
+      body: SizedBox(
+        height: MediaQuery.of(context).size.height,
+        width: MediaQuery.of(context).size.width,
+        child: Stack(
+          children: [
+            if (!_hasError)
+              SizedBox(
+                height: MediaQuery.of(context).size.height * 1.1,
+                width: MediaQuery.of(context).size.width,
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: SizedBox(
+                    height: MediaQuery.of(context).size.height * 1.3,
+                    width: MediaQuery.of(context).size.width,
+                    child: WebViewWidget(controller: _controller),
+                  ),
+                ),
+              )
+            else
+              _buildErrorWidget(),
+
+            if (_isLoading)
+              Container(
+                color: Colors.white,
+                height: MediaQuery.of(context).size.height,
+                width: MediaQuery.of(context).size.width,
+                child: const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(color: Color(0xFF2E7D32)),
+                      SizedBox(height: 16),
+                      Text(
+                        'Chargement de la page de paiement...',
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        height: 100,
+        decoration: const BoxDecoration(
+          color: Color(0xFF2E7D32),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12,
+              offset: Offset(0, -2),
+              blurRadius: 4,
             ),
-        ],
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              _showExitConfirmation();
+            },
+            child: const Align(
+              alignment: Alignment.topCenter,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.arrow_back, color: Colors.white, size: 30),
+                  SizedBox(width: 10),
+                  Text(
+                    'Revenir sur l\'application Callitris Pay',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -602,11 +682,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red.shade300,
-            ),
+            Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
             const SizedBox(height: 24),
             const Text(
               'Erreur de chargement',
@@ -627,7 +703,6 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
-            // Bouton pour ouvrir dans le navigateur externe
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -660,7 +735,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
                         _hasError = false;
                         _isLoading = true;
                       });
-                      _loadUrlWithHeaders(); // Utiliser la méthode avec headers
+                      _loadUrlWithHeaders();
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF2E7D32),
@@ -679,30 +754,133 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
   void _showExitConfirmation() {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Annuler le paiement'),
-          content: const Text('Êtes-vous sûr de vouloir annuler ce paiement ?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Continuer le paiement'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Fermer le dialog
-                widget.onPaymentResult({
-                  'success': false,
-                  'status': 'CANCELLED',
-                  'transaction_id': widget.transactionId,
-                  'message': 'Paiement annulé par l\'utilisateur',
-                });
-                Navigator.of(context).pop(); // Fermer la page de paiement
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.orange.shade700,
+                  size: 24,
+                ),
               ),
-              child: const Text('Oui, annuler'),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Annuler le paiement',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Êtes-vous sûr de vouloir quitter cette page ?',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black87,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: Colors.red.shade600,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Votre paiement sera annulé et vous devrez recommencer.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.black87,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Color(0xFF2E7D32),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 2,
+                    ),
+                    child: const Text(
+                      'Non, continuer',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop(); // Fermer le dialog
+                      widget.onPaymentResult({
+                        'success': false,
+                        'status': 'CANCELLED',
+                        'transaction_id': widget.transactionId,
+                        'message': 'Paiement annulé par l\'utilisateur',
+                      });
+                      Navigator.of(context).pop(); // Fermer la page de paiement
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red.shade600,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 2,
+                    ),
+                    child: const Text(
+                      'Oui, annuler',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         );
@@ -744,7 +922,7 @@ class _CinetPayPageState extends State<CinetPayPage> with WidgetsBindingObserver
             ],
           ),
           content: const Text(
-            'Avez-vous complété le paiement dans l\'application Wave ?'
+            'Avez-vous complété le paiement dans l\'application Wave ?',
           ),
           actions: [
             TextButton(

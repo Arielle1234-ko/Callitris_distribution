@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:callitris/utils/appTheme.dart';
 import 'package:callitris/screens/boutique/order_detail_screen.dart';
+import 'package:callitris/widgets/navigation_menu_button.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -9,29 +10,30 @@ class OrdersScreen extends StatefulWidget {
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderStateMixin {
+class _OrdersScreenState extends State<OrdersScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isLoading = true;
   List<Map<String, dynamic>> _activeOrders = [];
   List<Map<String, dynamic>> _completedOrders = [];
-  
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _loadOrders();
   }
-  
+
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
   }
-  
+
   Future<void> _loadOrders() async {
     // Simuler un chargement depuis une API
     await Future.delayed(const Duration(milliseconds: 800));
-    
+
     // Données fictives pour les commandes
     final List<Map<String, dynamic>> orders = [
       {
@@ -83,27 +85,29 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
         'orderDate': '01/06/2023',
       },
     ];
-    
+
     setState(() {
-      _activeOrders = orders.where((order) => order['status'] == 'En cours').toList();
-      _completedOrders = orders.where((order) => order['status'] == 'Terminé').toList();
+      _activeOrders =
+          orders.where((order) => order['status'] == 'En cours').toList();
+      _completedOrders =
+          orders.where((order) => order['status'] == 'Terminé').toList();
       _isLoading = false;
     });
   }
-  
+
   String _formatPrice(dynamic price) {
     // Convertir en entier si nécessaire
     final int priceInt = price is int ? price : price.toInt();
     final String priceString = priceInt.toString();
     final StringBuffer result = StringBuffer();
-    
+
     for (int i = 0; i < priceString.length; i++) {
       if (i > 0 && (priceString.length - i) % 3 == 0) {
         result.write(' ');
       }
       result.write(priceString[i]);
     }
-    
+
     return result.toString();
   }
 
@@ -112,32 +116,31 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mes commandes'),
+        actions: [NavigationMenuButton()],
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: 'En cours'),
-            Tab(text: 'Terminées'),
-          ],
+          tabs: const [Tab(text: 'En cours'), Tab(text: 'Terminées')],
           indicatorColor: AppTheme.color.primaryColor,
           labelColor: AppTheme.color.primaryColor,
           unselectedLabelColor: AppTheme.color.brunGris,
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                // Onglet des commandes en cours
-                _buildOrdersList(_activeOrders, true),
-                
-                // Onglet des commandes terminées
-                _buildOrdersList(_completedOrders, false),
-              ],
-            ),
+      body:
+          _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : TabBarView(
+                controller: _tabController,
+                children: [
+                  // Onglet des commandes en cours
+                  _buildOrdersList(_activeOrders, true),
+
+                  // Onglet des commandes terminées
+                  _buildOrdersList(_completedOrders, false),
+                ],
+              ),
     );
   }
-  
+
   Widget _buildOrdersList(List<Map<String, dynamic>> orders, bool isActive) {
     if (orders.isEmpty) {
       return Center(
@@ -145,14 +148,16 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              isActive ? Icons.shopping_bag_outlined : Icons.check_circle_outline,
+              isActive
+                  ? Icons.shopping_bag_outlined
+                  : Icons.check_circle_outline,
               size: 80,
               color: Colors.grey[400],
             ),
             const SizedBox(height: 16),
             Text(
-              isActive 
-                  ? 'Aucune commande en cours' 
+              isActive
+                  ? 'Aucune commande en cours'
                   : 'Aucune commande terminée',
               style: TextStyle(
                 fontSize: 18,
@@ -162,12 +167,10 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
             ),
             const SizedBox(height: 8),
             Text(
-              isActive 
-                  ? 'Parcourez notre boutique pour trouver des produits' 
+              isActive
+                  ? 'Parcourez notre boutique pour trouver des produits'
                   : 'Vos commandes terminées apparaîtront ici',
-              style: TextStyle(
-                color: AppTheme.color.brunGris,
-              ),
+              style: TextStyle(color: AppTheme.color.brunGris),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -183,7 +186,7 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
         ),
       );
     }
-    
+
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: orders.length,
@@ -193,16 +196,14 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
       },
     );
   }
-  
+
   Widget _buildOrderCard(Map<String, dynamic> order) {
     final bool isActive = order['status'] == 'En cours';
-    
+
     return Card(
       elevation: 2,
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
           Navigator.push(
@@ -247,7 +248,7 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
                     ),
                   ),
                   const SizedBox(width: 16),
-                  
+
                   // Informations sur la commande
                   Expanded(
                     child: Column(
@@ -264,29 +265,38 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 8),
-                        
+
                         // Statut de la commande
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: isActive
-                                ? AppTheme.color.orangeColor.withOpacity(0.2)
-                                : AppTheme.color.greenColor.withOpacity(0.2),
+                            color:
+                                isActive
+                                    ? AppTheme.color.orangeColor.withOpacity(
+                                      0.2,
+                                    )
+                                    : AppTheme.color.greenColor.withOpacity(
+                                      0.2,
+                                    ),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             order['status'],
                             style: TextStyle(
-                              color: isActive
-                                  ? AppTheme.color.orangeColor
-                                  : AppTheme.color.greenColor,
+                              color:
+                                  isActive
+                                      ? AppTheme.color.orangeColor
+                                      : AppTheme.color.greenColor,
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
                           ),
                         ),
                         const SizedBox(height: 8),
-                        
+
                         // Date de commande
                         Text(
                           'Commandé le: ${order['orderDate']}',
@@ -301,14 +311,16 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
                 ],
               ),
               const SizedBox(height: 16),
-              
+
               // Barre de progression
               if (isActive) ...[
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: order['progress'],
                   backgroundColor: Colors.grey[300],
-                  valueColor: AlwaysStoppedAnimation<Color>(AppTheme.color.primaryColor),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppTheme.color.primaryColor,
+                  ),
                   borderRadius: BorderRadius.circular(4),
                   minHeight: 6,
                 ),
@@ -334,9 +346,9 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
                   ],
                 ),
               ],
-              
+
               const Divider(height: 24),
-              
+
               // Informations sur le prix
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -402,7 +414,7 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
                     ),
                 ],
               ),
-              
+
               // Bouton pour les commandes actives
               if (isActive) ...[
                 const SizedBox(height: 16),
@@ -413,7 +425,9 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => OrderDetailScreen(orderId: order['id']),
+                          builder:
+                              (context) =>
+                                  OrderDetailScreen(orderId: order['id']),
                         ),
                       ).then((_) {
                         // Recharger les commandes au retour
@@ -433,7 +447,7 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
       ),
     );
   }
-  
+
   // Méthode pour afficher un dialogue de confirmation
   Future<bool?> _showConfirmDialog({
     required String title,
@@ -464,22 +478,23 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
       },
     );
   }
-  
+
   // Méthode pour annuler une commande
   Future<void> _cancelOrder(String orderId) async {
     final bool? confirmed = await _showConfirmDialog(
       title: 'Annuler la commande',
-      message: 'Êtes-vous sûr de vouloir annuler cette commande ? Cette action est irréversible.',
+      message:
+          'Êtes-vous sûr de vouloir annuler cette commande ? Cette action est irréversible.',
       confirmText: 'Annuler la commande',
       cancelText: 'Retour',
     );
-    
+
     if (confirmed == true) {
       // Logique pour annuler la commande
       setState(() {
         _activeOrders.removeWhere((order) => order['id'] == orderId);
       });
-      
+
       // Afficher un message de confirmation
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -489,13 +504,13 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
       );
     }
   }
-  
+
   // Méthode pour rafraîchir la liste des commandes
   Future<void> _refreshOrders() async {
     setState(() {
       _isLoading = true;
     });
-    
+
     await _loadOrders();
   }
 }
