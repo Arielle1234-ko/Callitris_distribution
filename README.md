@@ -1,6 +1,6 @@
-# callitris
+# callitrispay
 
-A new Flutter project.
+Application pour client de l'entreprise Callitris Distribution.
 
 ## Getting Started
 
